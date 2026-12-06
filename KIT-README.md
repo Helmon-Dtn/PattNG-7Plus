@@ -23,11 +23,6 @@
 ## هسته‌ها (جراحی اندروید ۷)
 کتابخانه‌های `.so` داخل سورس نیستند. هسته‌های رسمی (libgojni از AAR، libaether و hev از APK رسمی) با `android7plus-kit/fix_pack_p80.py` جراحی می‌شوند: تبدیل RELR کدگذاری‌شده به REL/RELA کلاسیک + شیم `libcompat.so` (`android_get_device_api_level` + `getrandom`) + انتقال dynstr/جداول به PT_LOAD جدید (گذشته از BSS). خروجی: کتابخانه‌های سازگار اندروید ۷/۹ در `app/libs/<abi>/`.
 
-## امضا
-کلید امضای محلی (مسیر و رمز را محلی نگه دارید؛ در ریپو قرار ندهید):
-`keystore/pattng7plus.jks` — alias: `pattng7plus` — SHA256: `9c5890ae90ad70744979e0b17470248f60b2c0d472cf4702cb20f51131d51c84`
-امضای این بیلد با PattNG رسمی فرق دارد؛ روی نسخه‌های قبلی باید اول حذف و بعد نصب شود.
-
 ## آپدیت درون‌برنامه‌ای
 اپ از همین ریپو آپدیت می‌شود: release با تگ مثل `2.4.5-P80` و asset با نام `PattNG_2.4.5-P80_universal.apk` .
 
