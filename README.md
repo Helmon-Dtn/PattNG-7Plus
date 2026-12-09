@@ -8,20 +8,12 @@
 
 ---
 
-## Why this fork?
-
-Modern VPN clients are heavy — on the huge fleet of Android 7–9 phones (Galaxy J-series and similar) they lag, stutter and overheat. **PattNG-7Plus** fixes that with measured, per-frame engineering instead of guesswork:
-
-- **~2× smoother scrolling** than the base fork — median frame **12 ms** (≈60 fps) measured on a Galaxy J7 Core under real usage
-- **R8/minification enabled** with hand-written keep rules for gomobile/JNI (`go.*`, `libv2ray.*`), MMKV and Gson — smaller APKs (47 MB vs 59 MB for armv7), less memory
-- **Per-frame work reduced**: rewritten list scrollbar (2 events per fling instead of ~1000), leaner list rows (no multi-pass measuring)
-- **No overheating**: battery temperature stayed at ~27 °C during a sustained real-usage session (Galaxy J7 Core)
 
 ## Features
 
 - Connection info strip: server **country · city · IP** (resolved via [ipleak.net](https://ipleak.net))
 - Live ping in the status bar; real-delay test for all servers from a single tap
-- **Android TV**: launcher banner + full D-pad navigation
+- **Android TV**: full D-pad navigation
 - Everything from upstream: subscriptions, routing rules, per-app proxy, dark/light themes
 
 ## Download
@@ -66,18 +58,12 @@ This project is intended for personal privacy use. Users are responsible for com
 
 کلاینت VPN بر پایه‌ی [v2rayNG](https://github.com/2dust/v2rayNG) — بازسازی‌شده برای **اندروید ۷ به بالا** با بهینه‌سازی‌های واقعی و اندازه‌گیری‌شده برای گوشی‌های قدیمی و ضعیف. پشتیبانی کامل از Android TV.
 
-### چرا این فورک؟
-
-- اسکرول **حدود دو برابر روان‌تر** از نسخه مبنا — فریم میانه ۱۲ms (≈۶۰fps) روی Galaxy J7 Core در استفاده واقعی
-- **R8 فعال** با قوانین keep دست‌نویس برای gomobile/JNI و MMKV و Gson — حجم کمتر، حافظه کمتر
-- کاهش کار هر فریم: اسکرول‌بار بازنویسی‌شده، ردیف‌های سبک‌تر لیست
-- **بدون گرم‌شدن** — دمای باتری در استفاده طولانی ثابت ~۲۷ درجه ماند
 
 ### ویژگی‌ها
 
 - نوار اطلاعات اتصال: **کشور · شهر · IP** سرور (از ipleak.net)
 - پینگ زنده در نوار وضعیت + تست تأخیر واقعی همه سرورها
-- پشتیبانی Android TV (بنر + ناوبری با دکمه‌های جهت‌دار)
+- پشتیبانی Android TV 
 - همه امکانات نسخه اصلی: اشتراک، روتینگ، پروکسی هر-برنامه، تم روشن/تاریک
 
 ### دانلود
