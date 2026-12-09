@@ -1228,7 +1228,12 @@ object AetherCoreManager {
     internal fun endProcess(process: Process, waitMs: Long = EXIT_WAIT_MS): Boolean {
         process.destroy()
         if (awaitUntil(waitMs, EXIT_POLL_MS) { !isAlive(process) }) return true
-        process.destroyForcibly()
+        // destroyForcibly exists since API 26; a second destroy() stands in below it.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            process.destroyForcibly()
+        } else {
+            process.destroy()
+        }
         awaitUntil(waitMs, EXIT_POLL_MS) { !isAlive(process) }
         return false
     }

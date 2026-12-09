@@ -707,6 +707,8 @@ object CoreServiceManager {
                         errorMessage = errorStr,
                         country = endpoint.country,
                         ipAddress = endpoint.ipAddress,
+                        countryName = endpoint.countryName,
+                        city = endpoint.city,
                     )
                     withContext(Dispatchers.Main.immediate) {
                         if (isRunning()) {
@@ -785,6 +787,12 @@ object CoreServiceManager {
                 return -1L
             }
 
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+                // getConnectionOwnerUid exists since API 29; per-app proxy matching degrades
+                // gracefully on older devices by reporting no owner.
+                LogUtil.d(AppConfig.TAG, "ProcessFinder: getConnectionOwnerUid needs API 29; reporting no owner on this device")
+                return -1L
+            }
             return try {
                 val uid = cm.getConnectionOwnerUid(
                     proto,

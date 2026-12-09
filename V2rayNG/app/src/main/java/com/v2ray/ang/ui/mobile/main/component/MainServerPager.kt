@@ -38,6 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -415,10 +418,24 @@ private fun ServerListItem(
     } else {
         null
     }
+    val stripeColor = MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
+            // PattNG-7Plus: the selection stripe draws behind the row instead of living in an
+            // IntrinsicSize.Min row, which measured every child two more times on every row the
+            // list composed during a fling — on slow TVs and phones that was the scroll itself.
+            .drawBehind {
+                if (isSelected) {
+                    val top = 10.dp.toPx()
+                    val bottom = size.height - 10.dp.toPx()
+                    drawRect(
+                        color = stripeColor,
+                        topLeft = Offset(6.dp.toPx(), top),
+                        size = Size(4.dp.toPx(), bottom - top)
+                    )
+                }
+            }
             .semantics {
                 if (selectedStateDescription != null) {
                     stateDescription = selectedStateDescription
@@ -426,29 +443,10 @@ private fun ServerListItem(
             }
             .clickable { actions.select(row.guid) }
     ) {
-        Box(
-            Modifier
-                .width(10.dp)
-                .fillMaxHeight()
-        ) {
-            if (isSelected) {
-                Row {
-                    Spacer(Modifier.width(6.dp))
-                    Box(
-                        Modifier
-                            .width(4.dp)
-                            .fillMaxHeight()
-                            .padding(vertical = 10.dp)
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
-                }
-            }
-        }
-
         Column(
             Modifier
                 .weight(1f)
-                .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                .padding(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(row.remarks, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -461,27 +459,33 @@ private fun ServerListItem(
                         )
                     }
                 } else {
-                    IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(36.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_share_24dp),
-                            stringResource(R.string.title_configuration_share),
-                            Modifier.size(24.dp)
-                        )
-                    }
-                    IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(36.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_edit_24dp),
-                            stringResource(R.string.acc_edit),
-                            Modifier.size(24.dp)
-                        )
-                    }
-                    IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(36.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_delete_24dp),
-                            stringResource(R.string.acc_delete),
-                            Modifier.size(24.dp)
-                        )
-                    }
+                    // PattNG-7Plus: plain clickable icons instead of IconButton — three fewer
+                    // Surface/Box/ripple node chains per row is a visible composition win while
+                    // flinging on slow phones. Same 36dp touch area, same 24dp glyph.
+                    Icon(
+                        painterResource(R.drawable.ic_share_24dp),
+                        stringResource(R.string.title_configuration_share),
+                        Modifier
+                            .size(36.dp)
+                            .clickable { actions.share(row.guid, row.profile) }
+                            .padding(6.dp)
+                    )
+                    Icon(
+                        painterResource(R.drawable.ic_edit_24dp),
+                        stringResource(R.string.acc_edit),
+                        Modifier
+                            .size(36.dp)
+                            .clickable { actions.edit(row.guid, row.profile) }
+                            .padding(6.dp)
+                    )
+                    Icon(
+                        painterResource(R.drawable.ic_delete_24dp),
+                        stringResource(R.string.acc_delete),
+                        Modifier
+                            .size(36.dp)
+                            .clickable { actions.remove(row.guid, row.remarks) }
+                            .padding(6.dp)
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))

@@ -43,18 +43,24 @@ data class ScrollbarConfig(
 private data class ScrollbarThumb(val offset: Float, val length: Float, val trackLength: Float)
 
 @Composable
-private fun <T> rememberScrollbarAlpha(
+private fun rememberScrollbarAlpha(
     key: Any,
     config: ScrollbarConfig,
-    position: () -> T,
+    isScrolling: () -> Boolean,
 ): State<Float> {
     val alpha = remember(key) { Animatable(0f) }
     val lifecycleState = LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    // PattNG-7Plus: the fade driver observes scroll start/stop (two events per fling) instead of
+    // the scroll position itself (one emission per frame), so a fling no longer launches and
+    // cancels a coroutine chain a thousand times on slow phones.
     LaunchedEffect(key, config.fadeOutDurationMs, config.fadeAnimDurationMs) {
-        snapshotFlow(position).collectLatest {
-            alpha.snapTo(1f)
-            delay(config.fadeOutDurationMs.toLong())
-            alpha.animateTo(0f, tween(config.fadeAnimDurationMs))
+        snapshotFlow(isScrolling).collectLatest { scrolling ->
+            if (scrolling) {
+                alpha.snapTo(1f)
+            } else {
+                delay(config.fadeOutDurationMs.toLong())
+                alpha.animateTo(0f, tween(config.fadeAnimDurationMs))
+            }
         }
     }
     return remember(alpha, lifecycleState) {
@@ -133,7 +139,7 @@ private fun DrawScope.drawHorizontalScrollbar(
 }
 
 fun Modifier.verticalScrollbar(scrollState: ScrollState, config: ScrollbarConfig = ScrollbarConfig()): Modifier = composed {
-    val alpha = rememberScrollbarAlpha(scrollState, config) { scrollState.value }
+    val alpha = rememberScrollbarAlpha(scrollState, config) { scrollState.isScrollInProgress }
     val thumbColor = scrollbarThumbColor(config)
     drawWithContent {
         drawContent()
@@ -147,7 +153,7 @@ fun Modifier.verticalScrollbar(scrollState: ScrollState, config: ScrollbarConfig
 }
 
 fun Modifier.horizontalScrollbar(scrollState: ScrollState, config: ScrollbarConfig = ScrollbarConfig()): Modifier = composed {
-    val alpha = rememberScrollbarAlpha(scrollState, config) { scrollState.value }
+    val alpha = rememberScrollbarAlpha(scrollState, config) { scrollState.isScrollInProgress }
     val thumbColor = scrollbarThumbColor(config)
     drawWithContent {
         drawContent()
@@ -161,9 +167,7 @@ fun Modifier.horizontalScrollbar(scrollState: ScrollState, config: ScrollbarConf
 }
 
 fun Modifier.verticalScrollbar(lazyListState: LazyListState, config: ScrollbarConfig = ScrollbarConfig()): Modifier = composed {
-    val alpha = rememberScrollbarAlpha(lazyListState, config) {
-        lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset
-    }
+    val alpha = rememberScrollbarAlpha(lazyListState, config) { lazyListState.isScrollInProgress }
     val thumbColor = scrollbarThumbColor(config)
     drawWithContent {
         drawContent()
@@ -181,9 +185,7 @@ fun Modifier.verticalScrollbar(lazyListState: LazyListState, config: ScrollbarCo
 }
 
 fun Modifier.verticalScrollbar(lazyGridState: LazyGridState, config: ScrollbarConfig = ScrollbarConfig()): Modifier = composed {
-    val alpha = rememberScrollbarAlpha(lazyGridState, config) {
-        lazyGridState.firstVisibleItemIndex to lazyGridState.firstVisibleItemScrollOffset
-    }
+    val alpha = rememberScrollbarAlpha(lazyGridState, config) { lazyGridState.isScrollInProgress }
     val thumbColor = scrollbarThumbColor(config)
     drawWithContent {
         drawContent()

@@ -827,4 +827,7 @@
     <string name="action_more">بیشتر</string>
     <string name="action_clear">پاک کردن</string>
     <string name="connection_connected_tv">متصل است</string>
+    <!-- PattNG-7Plus: the short bottom-bar word for the stopped state. -->
+    <string name="connection_disconnected_short">قطع است</string>
+    <string name="connection_connecting_short">در حال اتصال</string>
 </resources>

@@ -9,9 +9,7 @@
         <item name="android:windowBackground">@color/window_background_light</item>
     </style>
 
-    <style name="AppThemeBase" parent="AppThemeBaseCommon">
-        <item name="android:windowLightNavigationBar">true</item>
-    </style>
+    <style name="AppThemeBase" parent="AppThemeBaseCommon" />
 
     <style name="AppThemeDayNight" parent="AppThemeBase" />
 

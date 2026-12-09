@@ -107,6 +107,9 @@ val colorPing = Color(0xFF009966) // Green
 val colorPingRed = Color(0xFFFF0099) // Pink Red
 val colorConfigType = Color(0xFFf97910) // Orange
 val colorFabActive = Color(0xFFf97910) // Orange
+// PattNG-7Plus: the green the connected state is told in, readable on both themes.
+val colorConnectedLight = Color(0xFF2E7D32) // Green 800
+val colorConnectedDark = Color(0xFF81C784) // Green 300
 val colorFabInactiveLight = Color(0xFF9C9C9C) // Gray
 val colorFabInactiveDark = Color(0xFF646464) // Dark Gray
 val dividerColorLight = Color(0xFFE0E0E0) // Light Gray

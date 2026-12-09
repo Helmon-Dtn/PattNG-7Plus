@@ -8,4 +8,7 @@ data class ConnectionTestResult(
     val errorMessage: String = "",
     val country: String? = null,
     val ipAddress: String? = null,
+    // PattNG-7Plus: the exit's full country name and city, for the info strip's expanded line.
+    val countryName: String? = null,
+    val city: String? = null,
 ) : Serializable

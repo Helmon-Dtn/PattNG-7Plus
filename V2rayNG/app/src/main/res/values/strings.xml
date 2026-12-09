@@ -836,4 +836,8 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
+    <!-- PattNG-7Plus: the short bottom-bar word for the stopped state. -->
+    <string name="connection_disconnected_short">Disconnected</string>
+    <!-- PattNG-7Plus: the short bottom-bar word while the tunnel is not confirmed yet; the dots are drawn by the UI. -->
+    <string name="connection_connecting_short">Connecting</string>
 </resources>

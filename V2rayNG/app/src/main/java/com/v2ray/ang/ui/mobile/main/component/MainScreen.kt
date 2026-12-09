@@ -55,7 +55,6 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
-    val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
@@ -184,6 +183,7 @@ fun MainScreen(
         Scaffold(
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             topBar = {
+                Column {
                 MainTopBar(
                     isLoading = isLoading,
                     showSearch = showSearch,
@@ -213,6 +213,11 @@ fun MainScreen(
                         }
                     }
                 )
+                MainInfoStrip(
+                    status = uiState.status,
+                    onAction = onAction
+                )
+                }
             },
             floatingActionButton = {},
         ) { innerPadding ->
@@ -283,8 +288,8 @@ fun MainScreen(
                     }
                 }
                 MainBottomBar(
-                    displayText = displayText,
                     isRunning = isRunning,
+                    status = uiState.status,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction,
                     modifier = Modifier

@@ -200,6 +200,7 @@ class MainViewModel(
             MainServiceEvent.StateStartSuccess -> {
                 toastSuccess(R.string.toast_services_success)
                 updateRunningState(true)
+                testCurrentServerRealPing()
             }
 
             is MainServiceEvent.StateStartFailure -> {

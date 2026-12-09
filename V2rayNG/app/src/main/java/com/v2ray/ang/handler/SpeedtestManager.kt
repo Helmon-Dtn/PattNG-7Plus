@@ -16,6 +16,9 @@ object SpeedtestManager {
     data class RemoteEndpointInfo(
         val country: String?,
         val ipAddress: String?,
+        // PattNG-7Plus: the exit's full country name and city, as the lookup answered them.
+        val countryName: String? = null,
+        val city: String? = null,
     )
 
     /**
@@ -54,8 +57,11 @@ object SpeedtestManager {
     }
 
     fun getRemoteIPInfo(): RemoteEndpointInfo? {
+        // PattNG-7Plus: a stored old default migrates to the new one; a URL the user picked stays.
+        val oldDefault = "https://api.ip.sb/geoip"
         val url = MmkvManager.decodeSettingsString(AppConfig.PREF_IP_API_URL)
-            .takeIf { !it.isNullOrBlank() } ?: AppConfig.IP_API_URL
+            ?.takeIf { it.isNotBlank() && it != oldDefault }
+            ?: AppConfig.IP_API_URL
 
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
@@ -89,6 +95,12 @@ object SpeedtestManager {
         return RemoteEndpointInfo(
             country = country,
             ipAddress = ip,
+            // PattNG-7Plus: the full name sits in country_name where the API names it so, and in
+            // country where that field carries the name (api.ip.sb) rather than the code.
+            countryName = listOf(ipInfo.country_name, ipInfo.country)
+                .firstOrNull { !it.isNullOrBlank() && !it.equals(country, ignoreCase = true) },
+            city = listOf(ipInfo.city, ipInfo.city_name)
+                .firstOrNull { !it.isNullOrBlank() },
         )
     }
 }

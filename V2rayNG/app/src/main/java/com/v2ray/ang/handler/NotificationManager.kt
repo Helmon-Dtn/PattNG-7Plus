@@ -183,8 +183,11 @@ object NotificationManager {
             // Foreground-service notifications must remain visible; LOW is silent but valid.
             importance = NotificationManager.IMPORTANCE_LOW,
         ) {
-            lightColor = Color.DKGRAY
-            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            // Lint-visible guard: ensureNotificationChannel already skips this lambda below API 26.
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                lightColor = Color.DKGRAY
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            }
         }
         return channelId
     }

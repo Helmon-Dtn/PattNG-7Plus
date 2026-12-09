@@ -189,7 +189,9 @@ object AppConfig {
     const val OBSERVATORY_LEAST_LOAD_TIMEOUT = "30s"
 
     //    const val IP_API_URL = "https://speed.cloudflare.com/meta"
-    const val IP_API_URL = "https://api.ip.sb/geoip"
+    // PattNG-7Plus: ipleak.net answers through Cloudflare-WARP exits where api.ip.sb hangs, and
+    // names the country and city the way the browser sites the user compares against do.
+    const val IP_API_URL = "https://ipleak.net/json/"
 
     /** DNS server addresses. */
     const val DNS_PROXY = "https://8.8.8.8/dns-query"

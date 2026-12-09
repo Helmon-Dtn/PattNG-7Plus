@@ -23,17 +23,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,30 +43,32 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.mobile.compose.colorConnectedDark
+import com.v2ray.ang.ui.mobile.compose.colorConnectedLight
 import com.v2ray.ang.ui.mobile.compose.colorFabActive
 import com.v2ray.ang.ui.mobile.compose.colorFabInactiveDark
 import com.v2ray.ang.ui.mobile.compose.colorFabInactiveLight
 import com.v2ray.ang.ui.mobile.main.MainAction
+import com.v2ray.ang.ui.mobile.main.MainStatus
 import kotlinx.coroutines.launch
 
-private val KNOB_SIZE = 56.dp
+private val KNOB_SIZE = 44.dp
 private val BAR_MAX_WIDTH = 480.dp
-private const val TEXT_MAX_SP = 14f
-private const val TEXT_MIN_SP = 10f
 private const val TEXT_LINE_HEIGHT_FACTOR = 1.3f
 
 /**
- * Connection status bar: a rounded track with the status message and the round connect button.
+ * Connection status bar: a rounded track with the state word and the round connect button.
  *
- * The button always sits on the physical right edge, in left-to-right and right-to-left languages
- * alike, and never moves, so the bar can be used with one hand. The message is start-aligned (left
- * in LTR, right in RTL, next to the button). Tapping the track tests the current server. On wide
- * screens the bar is capped at [BAR_MAX_WIDTH] and centered.
+ * PattNG-7Plus: the bar only names the state, compact and short — Disconnected, Connecting with
+ * running dots until the tunnel is really up, and Connected in green once it is. The details live
+ * in the info strip under the toolbar. The button always sits on the physical right edge, in
+ * left-to-right and right-to-left languages alike. Tapping the track tests the current server. On
+ * wide screens the bar is capped at [BAR_MAX_WIDTH] and centered.
  */
 @Composable
 fun MainBottomBar(
-    displayText: String,
     isRunning: Boolean,
+    status: MainStatus,
     isDarkTheme: Boolean,
     onAction: (MainAction) -> Unit,
     modifier: Modifier = Modifier
@@ -78,18 +77,35 @@ fun MainBottomBar(
     val rotationAnim = remember { Animatable(0f) }
     val textLayoutDirection = LocalLayoutDirection.current
 
+    // PattNG-7Plus: the bar names the state and, once a check answered, the delay beside it —
+    // "Connected - 123 ms" in green; details of the place live in the info strip.
+    val answeredDelay = (status as? MainStatus.ConnectionTest)
+        ?.result?.takeIf { it.delayMillis >= 0 }?.delayMillis
+    val connected = isRunning && (answeredDelay != null || status == MainStatus.Connected)
+    val statusText = when {
+        !isRunning -> stringResource(R.string.connection_disconnected_short)
+        answeredDelay != null -> stringResource(R.string.connection_connected_tv) +
+                " - " + stringResource(R.string.server_test_delay_value, answeredDelay)
+        connected -> stringResource(R.string.connection_connected_tv)
+        else -> stringResource(R.string.connection_connecting_short)
+    }
+    val statusColor = when {
+        connected -> if (isDarkTheme) colorConnectedDark else colorConnectedLight
+        isRunning -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
+    // PattNG-7Plus: the connecting word carries a fixed "..." — nothing on this screen animates on
+    // its own, so a scrolled list never fights a ticking frame for the budget.
+    val dots = if (isRunning && !connected) "..." else ""
+
     LaunchedEffect(isRunning) {
         if (!isRunning) {
             rotationAnim.snapTo(0f)
         }
     }
 
-    // The track is tall enough for two lines of text at the largest size (at the current font scale), so
-    // its height is the same whether the message takes one line or two, in every language.
-    val twoLinesHeight = with(LocalDensity.current) {
-        (TEXT_MAX_SP * TEXT_LINE_HEIGHT_FACTOR * 2).sp.toDp()
-    }
-    val trackHeight = maxOf(KNOB_SIZE + 4.dp, twoLinesHeight + 20.dp)
+    val trackHeight = KNOB_SIZE + 4.dp
     val knobInset = (trackHeight - KNOB_SIZE) / 2
 
     Box(
@@ -99,7 +115,7 @@ fun MainBottomBar(
             .widthIn(max = BAR_MAX_WIDTH)
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp)
     ) {
         // Forced left-to-right so that the button stays on the physical right edge in every language;
         // the message below gets the real layout direction back.
@@ -124,31 +140,22 @@ fun MainBottomBar(
                             .align(Alignment.CenterStart)
                             .fillMaxWidth()
                             // Room for the button on the right; absolute so it does not flip with the language.
-                            .absolutePadding(left = 20.dp, right = KNOB_SIZE + knobInset + 8.dp),
+                            .absolutePadding(left = 18.dp, right = KNOB_SIZE + knobInset + 8.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        // At most two lines of a fixed line height, shrinking the font if needed, so a longer
-                        // message (for example a ping result in Persian) never makes the bar taller.
-                        var fontSizeSp by remember(displayText) { mutableFloatStateOf(TEXT_MAX_SP) }
                         Text(
-                            text = displayText,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = fontSizeSp.sp,
-                                lineHeight = (fontSizeSp * TEXT_LINE_HEIGHT_FACTOR).sp,
+                            text = statusText + dots,
+                            style = MaterialTheme.typography.labelLarge.copy(
                                 lineHeightStyle = LineHeightStyle(
                                     alignment = LineHeightStyle.Alignment.Center,
                                     trim = LineHeightStyle.Trim.None
                                 )
                             ),
+                            color = statusColor,
                             textAlign = TextAlign.Start,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { layout ->
-                                if (layout.hasVisualOverflow && fontSizeSp > TEXT_MIN_SP) {
-                                    fontSizeSp = (fontSizeSp - 1f).coerceAtLeast(TEXT_MIN_SP)
-                                }
-                            },
-                            modifier = Modifier.semantics { contentDescription = displayText }
+                            modifier = Modifier.semantics { contentDescription = statusText }
                         )
                     }
                 }
@@ -181,7 +188,7 @@ fun MainBottomBar(
                         ),
                         tint = Color.White,
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(22.dp)
                             .graphicsLayer { rotationZ = rotationAnim.value }
                     )
                 }
