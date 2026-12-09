@@ -13,7 +13,6 @@
 
 - Connection info strip: server **country · city · IP** (resolved via [ipleak.net](https://ipleak.net))
 - Live ping in the status bar; real-delay test for all servers from a single tap
-- **Android TV**: full D-pad navigation
 - Everything from upstream: subscriptions, routing rules, per-app proxy, dark/light themes
 
 ## Download
