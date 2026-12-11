@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "updated": "2026-12-11",
+  "snis": [
+    "chatgpt.com",
+    "auth.vercel.com",
+    "www.w3.org"
+  ],
+  "mask": "",
+  "notes": ""
+}
