@@ -18,8 +18,8 @@ android {
         minSdk = 24
         buildToolsVersion = "37.0.0"
         targetSdk = 37
-        versionCode = 765
-        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.5"
+        versionCode = 766
+        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.6"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
@@ -150,7 +150,9 @@ android {
             "az",
             "bn",
             "bqi-rIR",
-            "pt-rBR"
+            "pt-rBR",
+            "pt-rPT",
+            "ps"
         )
     }
 
