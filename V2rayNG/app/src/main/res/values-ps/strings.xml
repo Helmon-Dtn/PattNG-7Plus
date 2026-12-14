@@ -315,9 +315,6 @@
     <string name="title_del_invalid_config">ناسم کانفیګونه ړنګول</string>
     <string name="title_export_all">کانفیګونه کلیپ بورډ ته صادرول</string>
     <string name="title_sub_setting">ګډونونه</string>
-    <string name="action_add_subscription">ګډون زیاتول</string>
-    <string name="action_share">شریکول</string>
-    <string name="action_update_subscriptions">ګډونونه تازه کول</string>
     <string name="sub_setting_remarks">یادښت</string>
     <string name="sub_setting_url">اختیاري URL</string>
     <string name="sub_setting_request_headers">د غوښتنې سرلیکونه (د JSON بڼه)</string>
