@@ -246,13 +246,9 @@
         <item>consumer-masque-proxy.cloudflareclient.com</item>
     </string-array>
     <string-array name="aether_sni_options" translatable="false">
+        <item>www.chatgpt.com</item>
         <item>www.cloudflare.com</item>
-        <item>www.chess.com</item>
-        <item>chatgpt.com</item>
         <item>www.microsoft.com</item>
-        <item>www.apple.com</item>
-        <item>consumer-masque.cloudflareclient.com</item>
-        <item>www.speedtest.net</item>
     </string-array>
     <string-array name="aether_nat64_options" translatable="false">
         <item>off</item>
