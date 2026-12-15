@@ -139,8 +139,7 @@ fun MainScreen(
         onConfirmRemove = { guid -> showRemoveConfirm = null; onAction(MainAction.RemoveServer(guid)) },
         showDonate = showDonate,
         onDismissDonate = { showDonate = false },
-        onCopyDonationAddress = { address -> onAction(MainAction.CopyDonationAddress(address)) },
-        onOpenAuthorTelegram = { onAction(MainAction.OpenAuthorTelegram) }
+        onCopyDonationAddress = { address -> onAction(MainAction.CopyDonationAddress(address)) }
     )
 
     if (shareTarget != null) {
