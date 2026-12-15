@@ -1,6 +1,8 @@
 package com.v2ray.ang.ui.mobile.compose
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +15,8 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -23,13 +27,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.v2ray.ang.R
 
 @Composable
 fun FormTextField(
@@ -94,6 +101,9 @@ fun FormDropdownField(
     defaultOption: String? = null,
     customAddLabel: String? = null,
     onAddCustom: ((String) -> Unit)? = null,
+    /** Names among [options] that the user may remove (added by hand), shown with a delete button. */
+    removableOptions: Set<String> = emptySet(),
+    onRemoveOption: ((String) -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val menuScrollState = rememberScrollState()
@@ -137,7 +147,21 @@ fun FormDropdownField(
             label = { Text(label) },
             placeholder = { if (placeholder != null) Text(placeholder) },
             supportingText = supportingText?.let { { Text(it) } },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            trailingIcon = {
+                // The arrow is its own clickable drawn over the field: opening from the arrow must not
+                // focus the editable field (the keyboard would pop on every pick), and a bare tap on a
+                // read-only field opens the menu without one. The keyboard comes only with typing.
+                IconButton(
+                    onClick = {
+                        if (!enabled) return@IconButton
+                        keyboardController?.hide()
+                        focusManager.clearFocus()
+                        expanded = !expanded && (dropdownHasEntries(visibleOptions, defaultOption) || canAddCustom)
+                    }
+                ) {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                }
+            },
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color.Transparent,
@@ -182,7 +206,28 @@ fun FormDropdownField(
             }
             visibleOptions.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = {
+                        if (removableOptions.contains(option) && onRemoveOption != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(option, modifier = Modifier.weight(1f))
+                                IconButton(
+                                    onClick = {
+                                        onRemoveOption(option)
+                                        // keep or close the menu? close: the list changed under it
+                                        expanded = false
+                                    }
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_delete_24dp),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(option)
+                        }
+                    },
                     onClick = {
                         onValueChange(option)
                         expanded = false

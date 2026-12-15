@@ -858,6 +858,14 @@ private fun AetherSniDropdownField(
                 custom = names.toList()
             }
             onValueChange(added)
+        },
+        removableOptions = custom.toSet(),
+        onRemoveOption = { removed ->
+            val names = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_SNI_CUSTOM_LIST)?.toMutableSet() ?: mutableSetOf()
+            names.remove(removed)
+            MmkvManager.encodeSettings(AppConfig.PREF_SNI_CUSTOM_LIST, names)
+            custom = names.toList()
+            // The current value was the one removed: leave the pick list's field showing what it had.
         }
     )
 }
