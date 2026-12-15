@@ -163,7 +163,6 @@ open class MainActivity : HelperBaseComponentActivity() {
             is MainAction.SelectServer -> setSelectServer(action.guid)
             is MainAction.EditServer -> editServer(action.guid, action.profile)
             is MainAction.CopyDonationAddress -> copyDonationAddress(action.address)
-            MainAction.OpenAuthorTelegram -> Utils.openUri(this, AppConfig.AUTHOR_TELEGRAM_URL)
             else -> mainViewModel.onAction(action)
         }
     }

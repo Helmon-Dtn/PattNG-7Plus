@@ -401,8 +401,7 @@ class MainViewModel(
             MainAction.RestartService,
             MainAction.LocateSelectedServer,
             is MainAction.EditServer,
-            is MainAction.CopyDonationAddress,
-            MainAction.OpenAuthorTelegram -> {
+            is MainAction.CopyDonationAddress -> {
                 // Handled by Activity via its onAction lambda
             }
         }
