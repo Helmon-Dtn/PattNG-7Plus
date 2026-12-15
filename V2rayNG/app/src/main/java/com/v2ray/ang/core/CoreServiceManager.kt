@@ -689,11 +689,26 @@ object CoreServiceManager {
             var time = -1L
             var errorStr = ""
 
-            try {
-                time = coreController.measureDelay(SettingsManager.getDelayTestUrl())
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to measure delay", e)
-                errorStr = e.message?.substringAfter("\":").orEmpty()
+            // PattNG-7Plus: a Decoy222 dialMode hunts the right decoy TTL with its first dials:
+            // the server answers the too-high decoys and the connection aborts at once while the
+            // core's cache lowers the TTL for the next dial. Retry the measure before surfacing
+            // the failure, so picking the option from the list just connects, on every Android.
+            val decoyHunt = MmkvManager.getSelectServer()
+                ?.let { MmkvManager.decodeServerConfig(it)?.dialMode }
+                ?.contains("Decoy222", ignoreCase = true) == true
+            val huntAttempts = if (decoyHunt) 4 else 1
+            for (attempt in 1..huntAttempts) {
+                try {
+                    time = coreController.measureDelay(SettingsManager.getDelayTestUrl())
+                    break
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to measure delay", e)
+                    errorStr = e.message?.substringAfter("\":").orEmpty()
+                    if (attempt < huntAttempts) {
+                        ensureActive()
+                        kotlinx.coroutines.delay(600L)
+                    }
+                }
             }
             if (time == -1L) {
                 ensureActive()
