@@ -623,6 +623,7 @@
     <string name="aether_lab_protocol">Protocol</string>
     <string name="aether_lab_transport">Transport</string>
     <string name="aether_lab_masque_sni">MASQUE SNI</string>
+    <string name="aether_add_sni_to_list">Add "%1$s" to my list</string>
     <string name="aether_hint_masque_sni">One name, a comma-separated list, or auto for Cloudflare\'s own names; a scan puts the name that answered first</string>
     <string name="aether_lab_scan_mode">Scan mode</string>
     <string name="aether_lab_obfuscation">Obfuscation</string>
