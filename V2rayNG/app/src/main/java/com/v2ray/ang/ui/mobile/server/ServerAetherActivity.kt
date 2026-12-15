@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,6 +55,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AetherCore
 import com.v2ray.ang.core.AetherCoreManager
@@ -73,6 +75,7 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.fmt.AetherFmt
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.compose.CollapsiblePreferenceGroupHeader
 import com.v2ray.ang.ui.mobile.compose.FormDropdownField
 import com.v2ray.ang.ui.mobile.compose.FormTextField
@@ -223,11 +226,10 @@ class ServerAetherActivity : BaseServerActivity() {
                     )
                     // The server name the MASQUE handshakes put in their ClientHello, on either carrier and both hops,
                     // or a list a scan picks from; the HTTP host of the CONNECT request stays the core's.
-                    FormTextField(
-                        stringResource(R.string.aether_lab_masque_sni),
-                        uiState.aetherMasqueSni,
-                        { uiState.aetherMasqueSni = it },
-                        keyboardType = KeyboardType.Uri,
+                    AetherSniDropdownField(
+                        label = stringResource(R.string.aether_lab_masque_sni),
+                        value = uiState.aetherMasqueSni,
+                        onValueChange = { uiState.aetherMasqueSni = it },
                         supportingText = stringResource(R.string.aether_hint_masque_sni)
                     )
                 }
@@ -822,6 +824,41 @@ private fun AetherRegionField(
         options = listOf(any) + labels,
         onValueChange = { picked -> onValueChange(if (picked == any) "" else codes.getOrNull(labels.indexOf(picked)).orEmpty()) },
         supportingText = supportingText
+    )
+}
+
+/**
+ * The server name the MASQUE handshakes put in their ClientHello: pick one from the built-in names or
+ * a name the user added before, or type any name; a value that is not in the list yet can be added to
+ * the device list with the menu's last entry, and a list is persisted for the next editors.
+ */
+@Composable
+private fun AetherSniDropdownField(
+    label: String,
+    value: String,
+    supportingText: String?,
+    onValueChange: (String) -> Unit,
+) {
+    val presets = stringArrayResource(R.array.aether_sni_options).toList()
+    var custom by remember { mutableStateOf(MmkvManager.decodeSettingsStringSet(AppConfig.PREF_SNI_CUSTOM_LIST)?.toList().orEmpty()) }
+    val options = remember(presets, custom) { (presets + custom).distinct() }
+    FormDropdownField(
+        label = label,
+        value = value,
+        options = options,
+        onValueChange = onValueChange,
+        editable = true,
+        keyboardType = KeyboardType.Uri,
+        supportingText = supportingText,
+        customAddLabel = stringResource(R.string.aether_add_sni_to_list),
+        onAddCustom = { added ->
+            val names = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_SNI_CUSTOM_LIST)?.toMutableSet() ?: mutableSetOf()
+            if (names.add(added)) {
+                MmkvManager.encodeSettings(AppConfig.PREF_SNI_CUSTOM_LIST, names)
+                custom = names.toList()
+            }
+            onValueChange(added)
+        }
     )
 }
 
