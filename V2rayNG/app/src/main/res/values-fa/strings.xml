@@ -621,6 +621,7 @@
     <string name="aether_lab_transport">حامل</string>
     <string name="aether_lab_masque_sni">نام سرور MASQUE (SNI)</string>
     <string name="aether_hint_masque_sni">یک نام، فهرستی جداشده با کاما، یا auto برای نام‌های خود Cloudflare؛ اسکن نامی را که پاسخ داد اول می‌گذارد</string>
+    <string name="aether_add_sni_to_list">افزودن «%1$s» به فهرست من</string>
     <string name="aether_lab_scan_mode">حالت اسکن</string>
     <string name="aether_lab_obfuscation">مبهم‌سازی</string>
     <string name="aether_lab_ip_version">نسخه IP</string>

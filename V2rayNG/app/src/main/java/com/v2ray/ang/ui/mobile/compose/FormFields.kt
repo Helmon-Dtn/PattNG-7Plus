@@ -92,14 +92,20 @@ fun FormDropdownField(
     supportingText: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     defaultOption: String? = null,
+    customAddLabel: String? = null,
+    onAddCustom: ((String) -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val menuScrollState = rememberScrollState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val trimmed = value.trim()
     val visibleOptions = remember(value, options, editable) {
         if (editable) filterDropdownOptions(options, value) else options
     }
+    // A editable, blank-list match gets a "add to my list" entry instead of an empty menu, so a name the
+    // presets do not offer can be typed once and picked without retyping it.
+    val canAddCustom = editable && customAddLabel != null && trimmed.isNotEmpty() && trimmed !in options
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -108,7 +114,7 @@ fun FormDropdownField(
             if (!editable && newExpanded) {
                 keyboardController?.hide()
             }
-            expanded = newExpanded && dropdownHasEntries(visibleOptions, defaultOption)
+            expanded = newExpanded && (dropdownHasEntries(visibleOptions, defaultOption) || canAddCustom)
         },
         modifier = modifier
             .fillMaxWidth()
@@ -122,7 +128,8 @@ fun FormDropdownField(
                     // Typing is the search: open the menu as soon as the text matches an option, so
                     // a name that is already filled in can be replaced without tapping the field
                     // again, and close it instead of showing an empty menu when nothing matches.
-                    expanded = filterDropdownOptions(options, it).isNotEmpty()
+                    expanded = filterDropdownOptions(options, it).isNotEmpty() ||
+                        (customAddLabel != null && it.trim().isNotEmpty())
                 }
             },
             readOnly = !editable,
@@ -178,6 +185,19 @@ fun FormDropdownField(
                     text = { Text(option) },
                     onClick = {
                         onValueChange(option)
+                        expanded = false
+                        focusManager.clearFocus()
+                    }
+                )
+            }
+            // A value typed that the list does not offer yet: an entry that adds it, so a name typed
+            // once is there to pick next time. AppConfig.PREF_X custom lists keep the added names.
+            if (canAddCustom) {
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(customAddLabel!!.format(trimmed)) },
+                    onClick = {
+                        onAddCustom?.invoke(trimmed)
                         expanded = false
                         focusManager.clearFocus()
                     }
