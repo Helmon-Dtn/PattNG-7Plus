@@ -1,0 +1,55 @@
+diff --git a/transport/internet/decoy/conn_linux.go b/transport/internet/decoy/conn_linux.go
+index 0aec83c2..cae28a35 100644
+--- a/transport/internet/decoy/conn_linux.go
++++ b/transport/internet/decoy/conn_linux.go
+@@ -252,12 +252,26 @@ func (c *decoyConn) Read(p []byte) (int, error) {
+ 			if bytes.Equal(helloSessionID(p[:n]), *sid) {
+ 				errors.LogWarning(c.ctx, "Decoy222: ", c.RemoteAddr(), " answered the decoy ClientHello, its TTL is too high")
+ 				c.reportReached(dropTTL)
++				// PattNG-7Plus: the handshake is polluted — the server answered the decoy's
++				// ClientHello, so the real one behind it can never start; waiting in it only
++				// burns the dial's budget. Abort at once: the cache has lowered the TTL and
++				// the next dial carries a decoy that dies before the server.
++				c.Conn.Close()
++				return 0, DecoyReachedError{addr: c.RemoteAddr().String()}
+ 			}
+ 		}
+ 	}
+ 	return n, err
+ }
+ 
++// DecoyReachedError says the decoy reached the server and this connection cannot carry the
++// TLS handshake; the caller should dial again rather than wait for the server.
++type DecoyReachedError struct{ addr string }
++
++func (e DecoyReachedError) Error() string {
++	return "Decoy222: the decoy reached the server at " + e.addr + ", the connection was aborted so the next dial uses a lower TTL"
++}
++
+ // reportReached tells the TTL cache, once per connection, that the decoy sent with kind got
+ // to the server: a TTL is lowered, IP options are not used on this path again.
+ func (c *decoyConn) reportReached(kind dropMode) {
+diff --git a/transport/internet/decoy/hops.go b/transport/internet/decoy/hops.go
+index da32dc5c..6cd6c778 100644
+--- a/transport/internet/decoy/hops.go
++++ b/transport/internet/decoy/hops.go
+@@ -191,13 +191,16 @@ func (c *ttlCache) settled(key string) *ttlEntry {
+ 	return nil
+ }
+ 
+-// reached: TTL used got to the server, so go below it. The same TTL counts once, and the
+-// TTL stays 1 or more: with no decoy nothing could lower the margin again.
++// reached: TTL used got to the server, so go below it. PattNG-7Plus: step down TWO per
++// answer — the first dials of a hunt must not each pay a full handshake for one step; the
++// fine margin still comes back through failed() when a lower TTL died before the middlebox.
++// The same TTL counts once, and the TTL stays 1 or more: with no decoy nothing could lower
++// the margin again.
+ func (c *ttlCache) reached(key string, used int) {
+ 	c.mu.Lock()
+ 	defer c.mu.Unlock()
+ 	if e := c.settled(key); e != nil && e.ttl() > 0 {
+-		e.margin = max(e.margin, min(e.hop-used+1, ttlMaxMargin, e.hop-1))
++		e.margin = max(e.margin, min(e.hop-used+2, ttlMaxMargin, e.hop-1))
+ 	}
+ }
+ 
