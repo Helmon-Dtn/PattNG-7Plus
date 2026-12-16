@@ -126,68 +126,59 @@ fun FormDropdownField(
         },
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        OutlinedTextField(
+            value = value,
+            onValueChange = {
+                if (editable) {
+                    onValueChange(it)
+                    // Typing is the search: open the menu as soon as the text matches an option, so
+                    // a name that is already filled in can be replaced without tapping the field
+                    // again, and close it instead of showing an empty menu when nothing matches.
+                    expanded = filterDropdownOptions(options, it).isNotEmpty() ||
+                        (customAddLabel != null && it.trim().isNotEmpty())
+                }
+            },
+            readOnly = !editable,
+            enabled = enabled,
+            label = { Text(label) },
+            placeholder = { if (placeholder != null) Text(placeholder) },
+            supportingText = supportingText?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                cursorColor = MaterialTheme.colorScheme.secondary,
+                selectionColors = TextSelectionColors(
+                    handleColor = MaterialTheme.colorScheme.secondary,
+                    backgroundColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
+                )
+            ),
+            trailingIcon = {
+                // The arrow stays inside the box, as its own Secondary anchor: tapping it toggles
+                // the menu without focusing the field, so the keyboard only opens when the user
+                // taps the text itself to type. This M3 keeps no read-only secondary type, and
+                // the editable one neither focuses nor types here, so it serves both.
+                Box(
+                    Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.SecondaryEditable)
+                ) {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-        ) {
-            OutlinedTextField(
-                value = value,
-                onValueChange = {
-                    if (editable) {
-                        onValueChange(it)
-                        // Typing is the search: open the menu as soon as the text matches an option, so
-                        // a name that is already filled in can be replaced without tapping the field
-                        // again, and close it instead of showing an empty menu when nothing matches.
-                        expanded = filterDropdownOptions(options, it).isNotEmpty() ||
-                            (customAddLabel != null && it.trim().isNotEmpty())
+                .then(LocalEditorFocus.current?.target() ?: Modifier)
+                .menuAnchor(
+                    type = if (editable) ExposedDropdownMenuAnchorType.PrimaryEditable
+                    else ExposedDropdownMenuAnchorType.PrimaryNotEditable
+                )
+                .onFocusChanged { focusState ->
+                    if (!editable && focusState.isFocused) {
+                        keyboardController?.hide()
                     }
-                },
-                readOnly = !editable,
-                enabled = enabled,
-                label = { Text(label) },
-                placeholder = { if (placeholder != null) Text(placeholder) },
-                supportingText = supportingText?.let { { Text(it) } },
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    cursorColor = MaterialTheme.colorScheme.secondary,
-                    selectionColors = TextSelectionColors(
-                        handleColor = MaterialTheme.colorScheme.secondary,
-                        backgroundColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
-                    )
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .then(LocalEditorFocus.current?.target() ?: Modifier)
-                    .menuAnchor(
-                        type = if (editable) ExposedDropdownMenuAnchorType.PrimaryEditable
-                        else ExposedDropdownMenuAnchorType.PrimaryNotEditable
-                    )
-                    .onFocusChanged { focusState ->
-                        if (!editable && focusState.isFocused) {
-                            keyboardController?.hide()
-                        }
-                    }
-            )
-            // The arrow is its own clickable, a sibling of the anchored field: tapping it toggles the
-            // menu without focusing the editable field (so the keyboard stays down); the keyboard opens
-            // only when the user taps the field itself to type.
-            IconButton(
-                enabled = enabled,
-                onClick = {
-                    if (!enabled) return@IconButton
-                    keyboardController?.hide()
-                    focusManager.clearFocus()
-                    expanded = !expanded && (dropdownHasEntries(visibleOptions, defaultOption) || canAddCustom)
                 }
-            ) {
-                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-            }
-        }
+        )
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
