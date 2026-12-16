@@ -830,7 +830,8 @@ private fun AetherRegionField(
 /**
  * The server name the MASQUE handshakes put in their ClientHello: pick one from the built-in names or
  * a name the user added before, or type any name; a value that is not in the list yet can be added to
- * the device list with the menu's last entry, and a list is persisted for the next editors.
+ * the device list with the menu's last entry, and every entry, presets included, can be removed from
+ * the list with its close button. Both lists persist for the next editors.
  */
 @Composable
 private fun AetherSniDropdownField(
@@ -841,7 +842,8 @@ private fun AetherSniDropdownField(
 ) {
     val presets = stringArrayResource(R.array.aether_sni_options).toList()
     var custom by remember { mutableStateOf(MmkvManager.decodeSettingsStringSet(AppConfig.PREF_SNI_CUSTOM_LIST)?.toList().orEmpty()) }
-    val options = remember(presets, custom) { (presets + custom).distinct() }
+    var removedPresets by remember { mutableStateOf(MmkvManager.decodeSettingsStringSet(AppConfig.PREF_SNI_REMOVED_PRESETS)?.toSet().orEmpty()) }
+    val options = remember(presets, custom, removedPresets) { ((presets - removedPresets) + custom).distinct() }
     FormDropdownField(
         label = label,
         value = value,
@@ -859,12 +861,21 @@ private fun AetherSniDropdownField(
             }
             onValueChange(added)
         },
-        removableOptions = custom.toSet(),
         onRemoveOption = { removed ->
+            // A preset hides through its own removal list, a hand-added name leaves its set;
+            // a name in both (a preset re-added by hand) does both, so it stays gone.
+            if (presets.contains(removed)) {
+                val hidden = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_SNI_REMOVED_PRESETS)?.toMutableSet() ?: mutableSetOf()
+                if (hidden.add(removed)) {
+                    MmkvManager.encodeSettings(AppConfig.PREF_SNI_REMOVED_PRESETS, hidden)
+                    removedPresets = hidden.toSet()
+                }
+            }
             val names = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_SNI_CUSTOM_LIST)?.toMutableSet() ?: mutableSetOf()
-            names.remove(removed)
-            MmkvManager.encodeSettings(AppConfig.PREF_SNI_CUSTOM_LIST, names)
-            custom = names.toList()
+            if (names.remove(removed)) {
+                MmkvManager.encodeSettings(AppConfig.PREF_SNI_CUSTOM_LIST, names)
+                custom = names.toList()
+            }
             // The current value was the one removed: leave the pick list's field showing what it had.
         }
     )
