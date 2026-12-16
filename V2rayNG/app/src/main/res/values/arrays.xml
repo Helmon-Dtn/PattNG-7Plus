@@ -247,8 +247,7 @@
     </string-array>
     <string-array name="aether_sni_options" translatable="false">
         <item>www.chatgpt.com</item>
-        <item>www.cloudflare.com</item>
-        <item>www.microsoft.com</item>
+        <item>www.openai.com</item>
     </string-array>
     <string-array name="aether_nat64_options" translatable="false">
         <item>off</item>

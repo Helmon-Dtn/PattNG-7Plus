@@ -8,12 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,12 +25,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 
@@ -85,7 +83,6 @@ fun FormTextField(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormDropdownField(
     label: String,
@@ -115,15 +112,7 @@ fun FormDropdownField(
     // presets do not offer can be typed once and picked without retyping it.
     val canAddCustom = editable && customAddLabel != null && trimmed.isNotEmpty() && trimmed !in options
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { newExpanded ->
-            if (!enabled) return@ExposedDropdownMenuBox
-            if (!editable && newExpanded) {
-                keyboardController?.hide()
-            }
-            expanded = newExpanded && (dropdownHasEntries(visibleOptions, defaultOption) || canAddCustom)
-        },
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -156,32 +145,37 @@ fun FormDropdownField(
                 )
             ),
             trailingIcon = {
-                // The arrow stays inside the box, as its own Secondary anchor: tapping it toggles
-                // the menu without focusing the field, so the keyboard only opens when the user
-                // taps the text itself to type. This M3 keeps no read-only secondary type, and
-                // the editable one neither focuses nor types here, so it serves both.
-                Box(
-                    Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.SecondaryEditable)
+                // The arrow stays inside the box, a plain button like the preset fields': tapping
+                // it toggles the menu and puts the keyboard down, and only a tap on the text
+                // itself focuses the field to type.
+                IconButton(
+                    enabled = enabled,
+                    onClick = {
+                        keyboardController?.hide()
+                        focusManager.clearFocus()
+                        expanded = !expanded && (dropdownHasEntries(visibleOptions, defaultOption) || canAddCustom)
+                    }
                 ) {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                    Icon(
+                        painter = painterResource(R.drawable.ic_expand_more_24dp),
+                        contentDescription = null,
+                        modifier = Modifier.rotate(if (expanded) 180f else 0f)
+                    )
                 }
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .then(LocalEditorFocus.current?.target() ?: Modifier)
-                .menuAnchor(
-                    type = if (editable) ExposedDropdownMenuAnchorType.PrimaryEditable
-                    else ExposedDropdownMenuAnchorType.PrimaryNotEditable
-                )
                 .onFocusChanged { focusState ->
                     if (!editable && focusState.isFocused) {
                         keyboardController?.hide()
                     }
                 }
         )
-        ExposedDropdownMenu(
-            expanded = expanded,
+        DropdownMenu(
+            expanded = expanded && enabled,
             onDismissRequest = { expanded = false },
+            offset = DpOffset(16.dp, 0.dp),
             modifier = Modifier.verticalScrollbar(menuScrollState),
             scrollState = menuScrollState,
             containerColor = MaterialTheme.colorScheme.surface
