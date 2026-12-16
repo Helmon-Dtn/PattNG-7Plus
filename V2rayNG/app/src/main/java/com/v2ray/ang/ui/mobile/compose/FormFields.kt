@@ -96,8 +96,8 @@ fun FormDropdownField(
     supportingText: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     defaultOption: String? = null,
-    customAddLabel: String? = null,
-    onAddCustom: ((String) -> Unit)? = null,
+    /** Adds the name the field holds to the list, from the + beside the arrow; null for no +. */
+    onAddCurrent: (() -> Unit)? = null,
     onRemoveOption: ((String) -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -108,9 +108,8 @@ fun FormDropdownField(
     val visibleOptions = remember(value, options, editable) {
         if (editable) filterDropdownOptions(options, value) else options
     }
-    // A editable, blank-list match gets a "add to my list" entry instead of an empty menu, so a name the
-    // presets do not offer can be typed once and picked without retyping it.
-    val canAddCustom = editable && customAddLabel != null && trimmed.isNotEmpty() && trimmed !in options
+    // The + is on only for a name that is typed and that the list does not keep yet.
+    val canAdd = onAddCurrent != null && trimmed.isNotEmpty() && trimmed !in options
 
     Box(
         modifier = modifier
@@ -122,11 +121,8 @@ fun FormDropdownField(
             onValueChange = {
                 if (editable) {
                     onValueChange(it)
-                    // Typing is the search: open the menu as soon as the text matches an option, so
-                    // a name that is already filled in can be replaced without tapping the field
-                    // again, and close it instead of showing an empty menu when nothing matches.
-                    expanded = filterDropdownOptions(options, it).isNotEmpty() ||
-                        (customAddLabel != null && it.trim().isNotEmpty())
+                    // Typing never opens the menu — only the arrow does — so deleting a letter
+                    // neither pops the list nor closes the keyboard.
                 }
             },
             readOnly = !editable,
@@ -145,22 +141,32 @@ fun FormDropdownField(
                 )
             ),
             trailingIcon = {
-                // The arrow stays inside the box, a plain button like the preset fields': tapping
-                // it toggles the menu and puts the keyboard down, and only a tap on the text
-                // itself focuses the field to type.
-                IconButton(
-                    enabled = enabled,
-                    onClick = {
-                        keyboardController?.hide()
-                        focusManager.clearFocus()
-                        expanded = !expanded && (dropdownHasEntries(visibleOptions, defaultOption) || canAddCustom)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onAddCurrent != null) {
+                        IconButton(
+                            enabled = enabled && canAdd,
+                            onClick = { onAddCurrent?.invoke() }
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_add_24dp),
+                                contentDescription = null
+                            )
+                        }
                     }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_expand_more_24dp),
-                        contentDescription = null,
-                        modifier = Modifier.rotate(if (expanded) 180f else 0f)
-                    )
+                    IconButton(
+                        enabled = enabled,
+                        onClick = {
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                            expanded = !expanded && dropdownHasEntries(visibleOptions, defaultOption)
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_expand_more_24dp),
+                            contentDescription = null,
+                            modifier = Modifier.rotate(if (expanded) 180f else 0f)
+                        )
+                    }
                 }
             },
             modifier = Modifier
@@ -217,19 +223,6 @@ fun FormDropdownField(
                     },
                     onClick = {
                         onValueChange(option)
-                        expanded = false
-                        focusManager.clearFocus()
-                    }
-                )
-            }
-            // A value typed that the list does not offer yet: an entry that adds it, so a name typed
-            // once is there to pick next time. AppConfig.PREF_X custom lists keep the added names.
-            if (canAddCustom) {
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = { Text(customAddLabel!!.format(trimmed)) },
-                    onClick = {
-                        onAddCustom?.invoke(trimmed)
                         expanded = false
                         focusManager.clearFocus()
                     }
