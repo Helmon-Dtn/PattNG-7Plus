@@ -27,6 +27,8 @@ object AppConfig {
     const val PREF_BYPASS_APPS = "pref_bypass_apps"
     /** PattNG: the SNI names the user added to the MASQUE SNI pick list, kept on the device. */
     const val PREF_SNI_CUSTOM_LIST = "pref_sni_custom_list"
+    /** PattNG: the built-in SNI names the user removed from the MASQUE SNI pick list, kept on the device. */
+    const val PREF_SNI_REMOVED_PRESETS = "pref_sni_removed_presets"
     const val PREF_LOCAL_DNS_ENABLED = "pref_local_dns_enabled"
     const val PREF_FAKE_DNS_ENABLED = "pref_fake_dns_enabled"
     const val PREF_APPEND_HTTP_PROXY = "pref_append_http_proxy"
