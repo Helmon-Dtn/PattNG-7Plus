@@ -101,8 +101,6 @@ fun FormDropdownField(
     defaultOption: String? = null,
     customAddLabel: String? = null,
     onAddCustom: ((String) -> Unit)? = null,
-    /** Names among [options] that the user may remove (added by hand), shown with a delete button. */
-    removableOptions: Set<String> = emptySet(),
     onRemoveOption: ((String) -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -128,63 +126,68 @@ fun FormDropdownField(
         },
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {
-                if (editable) {
-                    onValueChange(it)
-                    // Typing is the search: open the menu as soon as the text matches an option, so
-                    // a name that is already filled in can be replaced without tapping the field
-                    // again, and close it instead of showing an empty menu when nothing matches.
-                    expanded = filterDropdownOptions(options, it).isNotEmpty() ||
-                        (customAddLabel != null && it.trim().isNotEmpty())
-                }
-            },
-            readOnly = !editable,
-            enabled = enabled,
-            label = { Text(label) },
-            placeholder = { if (placeholder != null) Text(placeholder) },
-            supportingText = supportingText?.let { { Text(it) } },
-            trailingIcon = {
-                // The arrow is its own clickable drawn over the field: opening from the arrow must not
-                // focus the editable field (the keyboard would pop on every pick), and a bare tap on a
-                // read-only field opens the menu without one. The keyboard comes only with typing.
-                IconButton(
-                    onClick = {
-                        if (!enabled) return@IconButton
-                        keyboardController?.hide()
-                        focusManager.clearFocus()
-                        expanded = !expanded && (dropdownHasEntries(visibleOptions, defaultOption) || canAddCustom)
-                    }
-                ) {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                }
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                cursorColor = MaterialTheme.colorScheme.secondary,
-                selectionColors = TextSelectionColors(
-                    handleColor = MaterialTheme.colorScheme.secondary,
-                    backgroundColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
-                )
-            ),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .then(LocalEditorFocus.current?.target() ?: Modifier)
-                .menuAnchor(
-                    type = if (editable) ExposedDropdownMenuAnchorType.PrimaryEditable
-                    else ExposedDropdownMenuAnchorType.PrimaryNotEditable
-                )
                 .fillMaxWidth()
-                .onFocusChanged { focusState ->
-                    if (!editable && focusState.isFocused) {
-                        keyboardController?.hide()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = {
+                    if (editable) {
+                        onValueChange(it)
+                        // Typing is the search: open the menu as soon as the text matches an option, so
+                        // a name that is already filled in can be replaced without tapping the field
+                        // again, and close it instead of showing an empty menu when nothing matches.
+                        expanded = filterDropdownOptions(options, it).isNotEmpty() ||
+                            (customAddLabel != null && it.trim().isNotEmpty())
                     }
+                },
+                readOnly = !editable,
+                enabled = enabled,
+                label = { Text(label) },
+                placeholder = { if (placeholder != null) Text(placeholder) },
+                supportingText = supportingText?.let { { Text(it) } },
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    cursorColor = MaterialTheme.colorScheme.secondary,
+                    selectionColors = TextSelectionColors(
+                        handleColor = MaterialTheme.colorScheme.secondary,
+                        backgroundColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
+                    )
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .then(LocalEditorFocus.current?.target() ?: Modifier)
+                    .menuAnchor(
+                        type = if (editable) ExposedDropdownMenuAnchorType.PrimaryEditable
+                        else ExposedDropdownMenuAnchorType.PrimaryNotEditable
+                    )
+                    .onFocusChanged { focusState ->
+                        if (!editable && focusState.isFocused) {
+                            keyboardController?.hide()
+                        }
+                    }
+            )
+            // The arrow is its own clickable, a sibling of the anchored field: tapping it toggles the
+            // menu without focusing the editable field (so the keyboard stays down); the keyboard opens
+            // only when the user taps the field itself to type.
+            IconButton(
+                enabled = enabled,
+                onClick = {
+                    if (!enabled) return@IconButton
+                    keyboardController?.hide()
+                    focusManager.clearFocus()
+                    expanded = !expanded && (dropdownHasEntries(visibleOptions, defaultOption) || canAddCustom)
                 }
-        )
+            ) {
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+            }
+        }
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -207,7 +210,7 @@ fun FormDropdownField(
             visibleOptions.forEach { option ->
                 DropdownMenuItem(
                     text = {
-                        if (removableOptions.contains(option) && onRemoveOption != null) {
+                        if (onRemoveOption != null) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(option, modifier = Modifier.weight(1f))
                                 IconButton(
@@ -218,9 +221,8 @@ fun FormDropdownField(
                                     }
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_delete_24dp),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        painter = painterResource(R.drawable.ic_close_red_16dp),
+                                        contentDescription = null
                                     )
                                 }
                             }
