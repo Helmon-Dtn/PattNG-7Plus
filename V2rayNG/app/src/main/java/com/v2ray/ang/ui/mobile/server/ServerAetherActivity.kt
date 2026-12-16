@@ -852,14 +852,14 @@ private fun AetherSniDropdownField(
         editable = true,
         keyboardType = KeyboardType.Uri,
         supportingText = supportingText,
-        customAddLabel = stringResource(R.string.aether_add_sni_to_list),
-        onAddCustom = { added ->
+        onAddCurrent = {
+            // The + beside the arrow: the name the field holds joins the list, kept per device.
+            val name = value.trim()
             val names = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_SNI_CUSTOM_LIST)?.toMutableSet() ?: mutableSetOf()
-            if (names.add(added)) {
+            if (names.add(name)) {
                 MmkvManager.encodeSettings(AppConfig.PREF_SNI_CUSTOM_LIST, names)
                 custom = names.toList()
             }
-            onValueChange(added)
         },
         onRemoveOption = { removed ->
             // A preset hides through its own removal list, a hand-added name leaves its set;
