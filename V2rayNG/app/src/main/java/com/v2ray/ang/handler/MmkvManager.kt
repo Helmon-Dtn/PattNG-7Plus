@@ -1017,9 +1017,9 @@ object MmkvManager {
      * @param assetid The asset ID.
      * @param assetItem The asset item.
      */
-    fun encodeAsset(assetid: String, assetItem: AssetUrlItem) {
+    fun encodeAsset(assetid: String, assetItem: AssetUrlItem): Boolean {
         val key = assetid.ifBlank { Utils.getUuid() }
-        assetStorage.encode(key, JsonUtil.toJson(assetItem))
+        return assetStorage.encode(key, JsonUtil.toJson(assetItem))
     }
 
     /**
@@ -1052,6 +1052,7 @@ object MmkvManager {
      * Encodes the routing rulesets.
      *
      * @param rulesetList The list of routing rulesets.
+     * @return Whether the encoding was successful.
      */
     fun encodeRoutingRulesets(rulesetList: MutableList<RulesetItem>?): Boolean {
         return if (rulesetList.isNullOrEmpty())
