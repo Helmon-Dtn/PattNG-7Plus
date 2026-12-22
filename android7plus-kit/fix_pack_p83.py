@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""android7/9 surgery — PattNG 2.4.7-P84 universal: convert ENCODED RELR ->
+"""android7/9 surgery — PattNG 2.4.7-P83 universal: convert ENCODED RELR ->
 classic REL/RELA for ALL ABIs AND REMOVE the RELR tags from the dynamic array
 (absent tags work on Android 7 — old linker ignores them — and Android 9 — new
 linker has no DT_RELRENT to validate, avoiding "invalid DT_RELRENT: 0").
 
 Pristine sources:
-  libgojni.so               <- AAR libv2ray.aar v26.12.20 (P84's AndroidLibXrayLite)
-  libaether.so              <- official PattNG 2.4.7-P84 universal APK
+  libgojni.so               <- AAR libv2ray.aar v26.12.20 (P83's AndroidLibXrayLite)
+  libaether.so              <- official PattNG 2.4.7-P83 universal APK
   libhev-socks5-tunnel.so   <- proven P76 post-surgery copies (carried forward)
   libhevsockstun.so         <- official PattNG 2.4.5-P80 universal APK
   libpsiphon-tunnel-core.so / liblyrebird.so — fully static ET_EXEC, no
@@ -24,7 +24,7 @@ Idempotent: restores pristine first, every run.
 import struct, os, zipfile, shutil, io
 import lief
 
-P79APK = r"D:\Kit-Update\source\PattNG_2.4.7-P84_universal_official.apk"
+P79APK = r"D:\Kit-Update\source\PattNG_2.4.7-P83_universal_official.apk"
 AAR = r"D:\Kit-Update\tools\libv2ray-v26.12.20.aar"
 P76LIBS = r"D:\Kit-Update\android7-hybrid\github\repo\V2rayNG\app\libs"
 LIBS = r"D:\Kit-Update\android7-hybrid\github\repo\V2rayNG\app\libs"
@@ -47,7 +47,7 @@ VERSYM_DEMOTE = {
 }
 # pristine source per lib:
 #   ("aar", None)  reads jni/<abi>/libgojni.so from the AAR (v26.12.20)
-#   ("apk", n)     reads lib/<abi>/<n> from the official P84 APK
+#   ("apk", n)     reads lib/<abi>/<n> from the official P83 APK
 #   ("p76", None)  copies the ALREADY-SURGERIED, device-proven P76 lib as-is
 # hev-socks5-tunnel/hevsockstun: P79 upstream rebuilt them with a newer NDK and
 # they gained __tls_get_addr@LIBC_Q imports and 100+ versioned symbols; their C
@@ -505,7 +505,7 @@ for abi, cfg in ABI_CFG.items():
         print(f"  FIXED {fn}: classic={n_classic} packed={len(rels)} total={len(tbl)//(24 if cfg['is64'] else 8)} "
               f"bad={bad} size={len(newdata)}")
 # Verbatim copies: psiphon/lyrebird are fully static ET_EXEC (no PT_DYNAMIC) —
-# copied from the official P84 APK for the ABIs that already ship them; the
+# copied from the official P83 APK for the ABIs that already ship them; the
 # bundled Psiphon server list (assets) is refreshed from the official APK too.
 for _abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
     for _fn in ("libpsiphon-tunnel-core.so", "liblyrebird.so"):
@@ -517,5 +517,5 @@ for _fn in ("psiphon_servers.dat", "psiphon_servers.stamp"):
     _n = "assets/" + _fn
     if _n in apk.namelist():
         open(os.path.join(r"D:\Kit-Update\android7-hybrid\github\repo\V2rayNG\app\src\main\assets", _fn), "wb").write(apk.read(_n))
-        print(f"  asset {_fn} refreshed from official P84 APK")
+        print(f"  asset {_fn} refreshed from official P83 APK")
 print("done")
