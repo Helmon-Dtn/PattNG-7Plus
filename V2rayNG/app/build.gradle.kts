@@ -24,8 +24,8 @@ android {
         minSdk = 24
         buildToolsVersion = "37.0.0"
         targetSdk = 37
-        versionCode = 767
-        versionName = providers.gradleProperty("pattngVersion").orNull?.takeIf { it.isNotBlank() } ?: "2.4.7"
+        versionCode = 769
+        versionName = providers.gradleProperty("pattngVersion").orNull?.takeIf { it.isNotBlank() } ?: "2.4.6-P83"
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
