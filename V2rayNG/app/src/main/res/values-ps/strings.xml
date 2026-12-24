@@ -409,6 +409,8 @@
     <string name="toast_invalid_aether_listen_port">د Aether د اورېدو پورټ لپاره له 1024 تر 65532 پورې یو پورټ وکاروئ</string>
     <string name="toast_aether_listen_port_local_proxy">د Aether د اورېدو پورټ او له هغه وروسته درې پورټونه باید د محلي پراکسي پورټ نه وي</string>
     <string name="update_check_for_update">د تازه نسخې چک کول</string>
+    <string name="update_new_available">نوي کول شتون لري</string>
+    <string name="update_notification">د نوي کولو خبرتیا</string>
     <string name="update_already_latest_version">دمخه وروستۍ نسخه ده</string>
     <string name="update_new_version_found">نوې نسخه وموندل شوه: %s</string>
     <string name="update_now">اوس تازه کول</string>

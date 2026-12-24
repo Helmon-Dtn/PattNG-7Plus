@@ -37,7 +37,7 @@ private val LightColor = lightColorScheme(
     onSecondary = Color(0xFFFFFFFF), // White
     secondaryContainer = Color(0xFFFFE8D6), // Pale Orange
     onSecondaryContainer = Color(0xFF2B1700), // Dark Brown
-    tertiary = Color(0xFF009966), // Green
+    tertiary = Color(0xFF2E7D32), // Green (unified update-green base)
     onTertiary = Color(0xFFFFFFFF), // White
     tertiaryContainer = Color(0xFFA0F2D0), // Light Green
     onTertiaryContainer = Color(0xFF00201A), // Dark Teal
@@ -74,7 +74,7 @@ private val DarkColor = darkColorScheme(
     onSecondary = Color(0xFF4E2600), // Dark Brown
     secondaryContainer = Color(0xFF6F3800), // Brown
     onSecondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    tertiary = Color(0xFF83D6B5), // Mint Green
+    tertiary = Color(0xFF2E7D32), // Green (unified update-green base)
     onTertiary = Color(0xFF00382E), // Dark Teal
     tertiaryContainer = Color(0xFF005143), // Teal
     onTertiaryContainer = Color(0xFFA0F2D0), // Light Green
@@ -103,13 +103,13 @@ private val DarkColor = darkColorScheme(
 )
 
 // Semantic Colors
-val colorPing = Color(0xFF009966) // Green
+val colorPing = Color(0xFF2E7D32) // Green (PattNG-7Plus: unified update-green)
 val colorPingRed = Color(0xFFFF0099) // Pink Red
 val colorConfigType = Color(0xFFf97910) // Orange
 val colorFabActive = Color(0xFFf97910) // Orange
 // PattNG-7Plus: the green the connected state is told in, readable on both themes.
-val colorConnectedLight = Color(0xFF2E7D32) // Green 800
-val colorConnectedDark = Color(0xFF81C784) // Green 300
+val colorConnectedLight = Color(0xFF2E7D32) // Green 800 (update-green base)
+val colorConnectedDark = Color(0xFF2E7D32) // unified: same update-green
 val colorFabInactiveLight = Color(0xFF9C9C9C) // Gray
 val colorFabInactiveDark = Color(0xFF646464) // Dark Gray
 val dividerColorLight = Color(0xFFE0E0E0) // Light Gray

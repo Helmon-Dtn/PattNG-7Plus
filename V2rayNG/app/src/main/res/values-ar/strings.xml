@@ -491,6 +491,8 @@
     <string name="toast_aether_listen_port_local_proxy">لا يمكن أن يشمل منفذ الاستماع لـ Aether والمنافذ الثلاثة التالية له منفذ البروكسي المحلي</string>
 
     <string name="update_check_for_update">التحقق من وجود تحديث</string>
+    <string name="update_new_available">يتوفر تحديث</string>
+    <string name="update_notification">إشعار التحديث</string>
     <string name="update_already_latest_version">أنت تستخدم أحدث إصدار بالفعل</string>
     <string name="update_new_version_found">عُثر على إصدار جديد: %s</string>
     <string name="update_now">التحديث الآن</string>

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,8 +13,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -73,47 +76,66 @@ fun AppTopBar(
     onSearchClose: () -> Unit = {},
     searchPlaceholder: String? = null,
     navigationIcon: @Composable (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {}
+    actions: @Composable RowScope.() -> Unit = {},
+    /** PattNG-7Plus: a small line under the title (e.g. a green "New Update" badge); shown if non-null. */
+    subtitle: @Composable (() -> Unit)? = null
 ) {
     Column {
-        TopAppBar(
-            title = {
-                if (isSearchActive) {
-                    SearchInputField(
-                        query = searchQuery,
-                        onQueryChange = onSearchQueryChange,
-                        placeholder = searchPlaceholder
+        // PattNG-7Plus: the update line is an overlay pinned to the bottom of the bar, so it never
+        // pushes the content below the bar down while an update is available.
+        Box {
+            Column {
+                TopAppBar(
+                    title = {
+                        if (isSearchActive) {
+                            SearchInputField(
+                                query = searchQuery,
+                                onQueryChange = onSearchQueryChange,
+                                placeholder = searchPlaceholder
+                            )
+                        } else {
+                            Text(text = title)
+                        }
+                    },
+                    navigationIcon = {
+                        if (navigationIcon != null) {
+                            navigationIcon()
+                        } else {
+                            IconButton(onClick = if (isSearchActive) onSearchClose else onBackClick) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_arrow_back_24dp),
+                                    contentDescription = stringResource(R.string.acc_back)
+                                )
+                            }
+                        }
+                    },
+                    actions = actions,
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurface
                     )
-                } else {
-                    Text(text = title)
+                )
+                AnimatedVisibility(
+                    visible = isLoading,
+                    enter = expandVertically(),
+                    exit = shrinkVertically()
+                ) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary)
                 }
-            },
-            navigationIcon = {
-                if (navigationIcon != null) {
-                    navigationIcon()
-                } else {
-                    IconButton(onClick = if (isSearchActive) onSearchClose else onBackClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back_24dp),
-                            contentDescription = stringResource(R.string.acc_back)
-                        )
-                    }
+            }
+            if (subtitle != null && !isSearchActive) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 4.dp)
+                ) {
+                    subtitle()
                 }
-            },
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                actionIconContentColor = MaterialTheme.colorScheme.onSurface
-            )
-        )
-        AnimatedVisibility(
-            visible = isLoading,
-            enter = expandVertically(),
-            exit = shrinkVertically()
-        ) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary)
+            }
         }
     }
 }

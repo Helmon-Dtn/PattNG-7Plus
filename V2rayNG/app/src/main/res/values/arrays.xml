@@ -254,6 +254,7 @@
         <item>www.chatgpt.com</item>
         <item>www.openai.com</item>
         <item>chat.openai.com</item>
+        <item>www.chess.com</item>
     </string-array>
     <string-array name="aether_nat64_options" translatable="false">
         <item>off</item>

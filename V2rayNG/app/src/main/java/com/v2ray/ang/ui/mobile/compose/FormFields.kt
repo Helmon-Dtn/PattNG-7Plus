@@ -101,6 +101,9 @@ fun FormDropdownField(
     onRemoveOption: ((String) -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    // The arrow shows the full registered list; a typed filter keeps what it matches. The menu
+    // renders whichever list opened it, both filled from the same options (PattNG-7Plus).
+    var menuShowsAll by rememberSaveable { mutableStateOf(false) }
     val menuScrollState = rememberScrollState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -158,7 +161,10 @@ fun FormDropdownField(
                         onClick = {
                             keyboardController?.hide()
                             focusManager.clearFocus()
-                            expanded = !expanded && dropdownHasEntries(visibleOptions, defaultOption)
+                            // The arrow always opens the full registered list: a typed name must not
+                            // hide the menu just because it matches no preset (PattNG-7Plus).
+                            menuShowsAll = true
+                            expanded = !expanded && dropdownHasEntries(options, defaultOption)
                         }
                     ) {
                         Icon(
@@ -180,12 +186,13 @@ fun FormDropdownField(
         )
         DropdownMenu(
             expanded = expanded && enabled,
-            onDismissRequest = { expanded = false },
+            onDismissRequest = { expanded = false; menuShowsAll = false },
             offset = DpOffset(16.dp, 0.dp),
             modifier = Modifier.verticalScrollbar(menuScrollState),
             scrollState = menuScrollState,
             containerColor = MaterialTheme.colorScheme.surface
         ) {
+            val shownOptions = if (menuShowsAll) options else visibleOptions
             // A first entry, by its name, whose pick blanks the field, as the default of a preset field does.
             defaultOption?.let { name ->
                 DropdownMenuItem(
@@ -193,12 +200,13 @@ fun FormDropdownField(
                     onClick = {
                         onValueChange("")
                         expanded = false
+                        menuShowsAll = false
                         focusManager.clearFocus()
                     }
                 )
                 HorizontalDivider()
             }
-            visibleOptions.forEach { option ->
+            shownOptions.forEach { option ->
                 DropdownMenuItem(
                     text = {
                         if (onRemoveOption != null) {
@@ -209,6 +217,7 @@ fun FormDropdownField(
                                         onRemoveOption(option)
                                         // keep or close the menu? close: the list changed under it
                                         expanded = false
+                                        menuShowsAll = false
                                     }
                                 ) {
                                     Icon(
@@ -224,6 +233,7 @@ fun FormDropdownField(
                     onClick = {
                         onValueChange(option)
                         expanded = false
+                        menuShowsAll = false
                         focusManager.clearFocus()
                     }
                 )

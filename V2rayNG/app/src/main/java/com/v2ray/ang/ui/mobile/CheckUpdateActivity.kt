@@ -58,6 +58,7 @@ fun CheckUpdateScreen(
 
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val checkPreRelease by viewModel.checkPreRelease.collectAsStateWithLifecycle()
+    val updateNotification by viewModel.updateNotification.collectAsStateWithLifecycle()
     val showUpdateDialog by viewModel.showUpdateDialog.collectAsStateWithLifecycle()
     val updateResult by viewModel.updateResult.collectAsStateWithLifecycle()
 
@@ -77,6 +78,13 @@ fun CheckUpdateScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
         ) {
+            // PattNG-7Plus: master switch for the green "New Update" line on the main screen.
+            SettingsSwitchItem(
+                icon = painterResource(R.drawable.ic_notifications_24dp),
+                title = stringResource(R.string.update_notification),
+                checked = updateNotification,
+                onCheckedChange = { viewModel.toggleUpdateNotification(it) }
+            )
             SettingsSwitchItem(
                 icon = painterResource(R.drawable.ic_source_code_24dp),
                 title = stringResource(R.string.update_check_pre_release),

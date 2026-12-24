@@ -1,10 +1,12 @@
 package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
@@ -12,18 +14,24 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
+import com.v2ray.ang.handler.UpdateCheckerManager
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.MainAction
@@ -48,6 +56,31 @@ fun MainTopBar(
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val maxMenuHeight = LocalConfiguration.current.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp
+    // PattNG-7Plus: a green "New Update" line under the title once a newer release exists,
+    // shown only while the user keeps the update notification master switch on.
+    var hasUpdate by remember { mutableStateOf(false) }
+    val updateNotificationOn = remember {
+        com.v2ray.ang.handler.MmkvManager.decodeSettingsBool(
+            com.v2ray.ang.AppConfig.PREF_CHECK_UPDATE_NOTIFICATION, true
+        )
+    }
+    LaunchedEffect(Unit) {
+        if (updateNotificationOn) {
+            hasUpdate = runCatching { UpdateCheckerManager.checkForUpdate().hasUpdate }.getOrDefault(false)
+        }
+    }
+    val updateSubtitle: @Composable (() -> Unit)? = if (hasUpdate) {
+        {
+            Text(
+                text = stringResource(R.string.update_new_available),
+                fontSize = 11.sp,
+                color = Color(0xFF2E7D32),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 6.dp, top = 2.dp)
+            )
+        }
+    } else null
 
     AppTopBar(
         title = stringResource(R.string.title_server),
@@ -58,6 +91,7 @@ fun MainTopBar(
         onSearchQueryChange = onSearchQueryChange,
         onSearchClose = onSearchClose,
         searchPlaceholder = stringResource(R.string.menu_item_search),
+        subtitle = if (showSearch) null else updateSubtitle,
         navigationIcon = {
             if (showSearch) {
                 IconButton(onClick = onSearchClose) {

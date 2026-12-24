@@ -20,6 +20,12 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
     )
     val checkPreRelease: StateFlow<Boolean> = _checkPreRelease.asStateFlow()
 
+    // PattNG-7Plus: master switch for the green "New Update" line; on by default.
+    private val _updateNotification = MutableStateFlow(
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_CHECK_UPDATE_NOTIFICATION, true)
+    )
+    val updateNotification: StateFlow<Boolean> = _updateNotification.asStateFlow()
+
     private val _updateResult = MutableStateFlow<CheckUpdateResult?>(null)
     val updateResult: StateFlow<CheckUpdateResult?> = _updateResult.asStateFlow()
 
@@ -34,6 +40,11 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
     fun toggleCheckPreRelease(enabled: Boolean) {
         _checkPreRelease.value = enabled
         MmkvManager.encodeSettings(AppConfig.PREF_CHECK_UPDATE_PRE_RELEASE, enabled)
+    }
+
+    fun toggleUpdateNotification(enabled: Boolean) {
+        _updateNotification.value = enabled
+        MmkvManager.encodeSettings(AppConfig.PREF_CHECK_UPDATE_NOTIFICATION, enabled)
     }
 
     fun checkForUpdates() {

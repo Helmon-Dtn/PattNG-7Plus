@@ -483,6 +483,8 @@
     <string name="toast_aether_listen_port_local_proxy">Aether-এর লিসেন পোর্ট ও তার পরের তিনটি পোর্টের মধ্যে স্থানীয় প্রক্সি পোর্ট থাকতে পারবে না</string>
 
     <string name="update_check_for_update">আপডেট পরীক্ষা করুন</string>
+    <string name="update_new_available">আপডেট উপলব্ধ</string>
+    <string name="update_notification">আপডেট বিজ্ঞপ্তি</string>
     <string name="update_already_latest_version">ইতিমধ্যে সর্বশেষ সংস্করণ ব্যবহার করছেন</string>
     <string name="update_new_version_found">নতুন সংস্করণ পাওয়া গেছে: %s</string>
     <string name="update_now">এখনই আপডেট করুন</string>

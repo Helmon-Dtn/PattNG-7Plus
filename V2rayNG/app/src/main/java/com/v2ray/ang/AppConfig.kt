@@ -104,6 +104,8 @@ object AppConfig {
     const val PREF_ROOT_LAN_SHARING = "pref_root_lan_sharing"
     const val PREF_IS_BOOTED = "pref_is_booted"
     const val PREF_CHECK_UPDATE_PRE_RELEASE = "pref_check_update_pre_release"
+    // PattNG-7Plus: whether the green "New Update" line under the title may appear.
+    const val PREF_CHECK_UPDATE_NOTIFICATION = "pref_check_update_notification"
     const val PREF_GEO_FILES_SOURCES = "pref_geo_files_sources"
 
     /** The exit countries Psiphon last reported it can leave from, ISO codes comma separated; see PsiphonServerList. */

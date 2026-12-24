@@ -486,6 +486,8 @@
     <string name="toast_aether_listen_port_local_proxy">The Aether listen port and the three ports after it cannot include the local proxy port</string>
 
     <string name="update_check_for_update">Check for update</string>
+    <string name="update_new_available">update available</string>
+    <string name="update_notification">Update notification</string>
     <string name="update_already_latest_version">Already on the latest version</string>
     <string name="update_new_version_found">New version found: %s</string>
     <string name="update_now">Update now</string>

@@ -483,6 +483,8 @@
     <string name="toast_aether_listen_port_local_proxy">پورت شنود Aether وو سه پورت بعد زه او نیتره پورت پروکسی محلی نه داشته بۊن</string>
 
     <string name="update_check_for_update">واجۊری سی ورۊ رسۊوی</string>
+    <string name="update_new_available">بهروزرسانی موجود است</string>
+    <string name="update_notification">اعلان بهروزرسانی</string>
     <string name="update_already_latest_version">سکو نوسخه دیندایی پۊرنیڌه هڌ</string>
     <string name="update_new_version_found">نوسخه نۊ ن جوست: %s</string>
     <string name="update_now">سکو ورۊ رسۊوی کۊنین</string>
