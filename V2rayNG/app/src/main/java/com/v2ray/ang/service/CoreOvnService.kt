@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.ConnectionTestResult
+import com.v2ray.ang.dto.OvnDirectRequest
 import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
@@ -77,6 +78,14 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
                     if (lines.size >= 2) tunnel?.supplyCredentials(lines[0], lines[1])
                 }
                 AppConfig.MSG_OVN_AUTH_CANCEL -> stopOvn(sendStop = true)
+                AppConfig.MSG_OVN_MEASURE_DIRECT -> {
+                    if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
+                    val request = intent.getSerializableExtra("content") as? OvnDirectRequest
+                    if (request != null) measureOvnDirect(request.host, request.port, request.requestId)
+                }
+                AppConfig.MSG_OVN_IS_RUNNING -> {
+                    if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
+                }
                 AppConfig.MSG_MEASURE_DELAY -> {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
                     measureOvnDelay(intent.getStringExtra("content").orEmpty())
@@ -464,6 +473,24 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "StartCore-OVN: measure current failed", e)
             }
+        }
+    }
+
+    /**
+     * PattNG: the direct probe behind the group ping of OpenVPN rows while this tunnel is up: a socket protected here
+     * crosses the device's own network instead of riding the tun out at the exit (see [RealPingWorkerService]). Runs on
+     * a thread of its own, so the daemon's main thread never waits on a connect, and reports on the broadcast the
+     * caller's own one-shot receiver listens for, matched by the request id.
+     */
+    private fun measureOvnDirect(host: String, port: Int, requestId: String) {
+        thread(isDaemon = true, name = "ovn-direct-probe") {
+            val delay = SpeedtestManager.socketConnectTime(host, port, 1500) { socket -> protect(socket) }
+            // WARN on purpose: LogUtil's default level is "warning", so an INFO line would never reach the log.
+            LogUtil.w(AppConfig.TAG, "PingPath: type=OPENVPN connected=ovn-tunnel path=direct(protected) dest=$host:$port ms=$delay")
+            MessageHelper.sendMsg2UI(
+                this, AppConfig.MSG_OVN_MEASURE_DIRECT_RESULT,
+                ConnectionTestResult(delayMillis = delay), requestId
+            )
         }
     }
 }
