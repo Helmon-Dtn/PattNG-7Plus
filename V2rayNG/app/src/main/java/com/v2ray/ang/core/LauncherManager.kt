@@ -15,6 +15,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.root.RootManager
+import com.v2ray.ang.service.CoreOvnService
 import com.v2ray.ang.service.CoreProxyOnlyService
 import com.v2ray.ang.service.CoreRootService
 import com.v2ray.ang.service.CoreVpnService
@@ -120,6 +121,9 @@ object LauncherManager {
         val intent = if (isRootMode) {
             LogUtil.i(AppConfig.TAG, "LauncherManager: Starting Root service")
             Intent(context.applicationContext, CoreRootService::class.java)
+        } else if (config.configType == EConfigType.OPENVPN) {
+            LogUtil.i(AppConfig.TAG, "LauncherManager: Starting OpenVPN service")
+            Intent(context.applicationContext, CoreOvnService::class.java)
         } else if (SettingsManager.isVpnMode()) {
             LogUtil.i(AppConfig.TAG, "LauncherManager: Starting VPN service")
             Intent(context.applicationContext, CoreVpnService::class.java)

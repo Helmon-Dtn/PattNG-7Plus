@@ -57,9 +57,11 @@ fun MainTopBar(
     val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val maxMenuHeight = LocalConfiguration.current.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp
     // PattNG-7Plus: a green "New Update" line under the title once a newer release exists,
-    // shown only while the user keeps the update notification master switch on.
+    // shown only while the user keeps the update notification master switch on. The switch lives in
+    // CheckUpdateActivity; reading the setting through settingsRevision lets a change apply without restarting.
     var hasUpdate by remember { mutableStateOf(false) }
-    val updateNotificationOn = remember {
+    val settingsRevision by com.v2ray.ang.handler.MmkvManager.rememberSettingsRevision()
+    val updateNotificationOn = remember(settingsRevision) {
         com.v2ray.ang.handler.MmkvManager.decodeSettingsBool(
             com.v2ray.ang.AppConfig.PREF_CHECK_UPDATE_NOTIFICATION, true
         )

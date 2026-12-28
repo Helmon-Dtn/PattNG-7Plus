@@ -720,6 +720,8 @@ object CoreServiceManager {
                 }
             }
 
+            // WARN on purpose: LogUtil's default level is "warning", so an INFO line would never reach the log.
+            LogUtil.w(AppConfig.TAG, "PingPath: type=core connected=true path=active-outbound dest=${SettingsManager.getDelayTestUrl()} ms=$time")
             ensureActive()
             val initialResult = ConnectionTestResult(
                 delayMillis = time,

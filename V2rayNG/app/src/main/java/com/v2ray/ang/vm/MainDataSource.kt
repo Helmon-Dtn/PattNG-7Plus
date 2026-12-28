@@ -71,6 +71,12 @@ interface MainDataSource : Closeable {
     fun cancelAllPing()
     fun testCurrentServerRealPing(requestId: String)
 
+    /** PattNG: the credentials the running OpenVPN server asked for. */
+    fun respondOvnAuthResponse(content: String)
+
+    /** PattNG: the user dismissed the OpenVPN credential prompt; the unanswered connect stops. */
+    fun cancelOvnAuth()
+
     fun syncSubscriptions()
     fun initAssets()
 }

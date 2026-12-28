@@ -59,6 +59,8 @@ fun MainScreen(
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
+    // PattNG: the connection status is collected on its own so its frequent changes do not recompose the lists.
+    val status by mainViewModel.status.collectAsStateWithLifecycle()
 
     // PattNG: a move of a profile the storage refused is told once, each refusal by its number, so that one set again
     // right after the last was told is told too; the groups are shown anew, as stored.
@@ -213,7 +215,7 @@ fun MainScreen(
                     }
                 )
                 MainInfoStrip(
-                    status = uiState.status,
+                    status = status,
                     onAction = onAction
                 )
                 }
@@ -288,7 +290,7 @@ fun MainScreen(
                 }
                 MainBottomBar(
                     isRunning = isRunning,
-                    status = uiState.status,
+                    status = status,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction,
                     modifier = Modifier

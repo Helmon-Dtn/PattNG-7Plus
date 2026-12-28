@@ -29,7 +29,6 @@ data class MainUiState(
     val selectedGuid: String? = null,
     val isRunning: Boolean = false,
     val isTesting: Boolean = false,
-    val status: MainStatus = MainStatus.Disconnected,
     val searchQuery: String = "",
     val locateTarget: LocateTarget? = null,
     val confirmRemove: Boolean = false,
@@ -65,6 +64,8 @@ sealed interface MainAction {
     data object ImportQRcode : MainAction
     data object ImportClipboard : MainAction
     data object ImportConfigLocal : MainAction
+    /** PattNG: the "+" menu picked "Import OVPN"; the activity opens the file picker and sends [ImportOvnConfig]. */
+    data object ImportOvn : MainAction
     data class ImportManually(val type: Int) : MainAction
     data object RestartService : MainAction
     data object LocateSelectedServer : MainAction
@@ -81,12 +82,19 @@ sealed interface MainAction {
     data class ShareQRCode(val guid: String) : MainAction
     data class ShareClipboard(val guid: String) : MainAction
     data class ShareFullContent(val guid: String) : MainAction
+    /** PattNG: exports the `.ovpn` file of an OpenVPN profile through the system document picker. */
+    data class ExportOvnFile(val guid: String) : MainAction
     data object DismissQRCodeDialog : MainAction
 
     /** PattNG: the Donate dialog's copy button of [address], one of AppConfig.DONATION_WALLETS. */
     data class CopyDonationAddress(val address: String) : MainAction
 
     data class ImportBatchConfig(val configText: String) : MainAction
+    /**
+     * PattNG: the text of an imported OpenVPN configuration, to be stored as a profile of its own, see [ImportOvn], with
+     * the [name] of the file it came from, the fallback name of the profile.
+     */
+    data class ImportOvnConfig(val configText: String, val name: String = "") : MainAction
 
     data class LocateHandled(val target: LocateTarget) : MainAction
     data object Exit : MainAction
@@ -112,6 +120,9 @@ sealed class MainServiceEvent {
     data class MeasureConfigFinish(val requestId: String) : MainServiceEvent()
     data class MeasureConfigCancelled(val requestId: String) : MainServiceEvent()
     data object SubUpdateFinish : MainServiceEvent()
+
+    /** PattNG: the running OpenVPN server asked for the account; [retry] when a previous answer was rejected. */
+    data class OvnAuthRequested(val retry: Boolean) : MainServiceEvent()
 
     /** Servers, subscriptions or test results changed away from this screen. */
     data object ServersChanged : MainServiceEvent()

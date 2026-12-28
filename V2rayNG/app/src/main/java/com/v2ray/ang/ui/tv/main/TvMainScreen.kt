@@ -89,6 +89,8 @@ internal fun TvMainScreen(
 ) {
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
+    // PattNG: the connection status is collected on its own so its frequent changes do not recompose the list.
+    val status by mainViewModel.status.collectAsStateWithLifecycle()
 
     // PattNG: a move of a profile the storage refused is told once, as on the phone, see MainScreen; the groups are shown
     // anew, as stored.
@@ -228,9 +230,9 @@ internal fun TvMainScreen(
                 },
                 bottomBar = {
                     val connection = stringResource(if (uiState.isRunning) R.string.connection_connected_tv else R.string.connection_not_connected)
-                    val details = when (uiState.status) {
+                    val details = when (status) {
                         MainStatus.Connected, MainStatus.Disconnected -> ""
-                        else -> mainViewModel.formatStatus(uiState.status).replace('\n', ' ')
+                        else -> mainViewModel.formatStatus(status).replace('\n', ' ')
                     }
                     MainTvStatusBar(connection, details)
                 }

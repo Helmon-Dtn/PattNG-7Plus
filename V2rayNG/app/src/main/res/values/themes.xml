@@ -6,7 +6,8 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowBackground">@color/window_background_light</item>
+        <!-- PattNG: a branded splash (logo on the theme background) instead of a blank white window while the app starts. -->
+        <item name="android:windowBackground">@drawable/splash_screen</item>
     </style>
 
     <style name="AppThemeBase" parent="AppThemeBaseCommon" />

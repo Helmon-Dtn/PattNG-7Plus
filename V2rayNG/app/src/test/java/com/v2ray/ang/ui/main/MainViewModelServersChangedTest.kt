@@ -167,6 +167,8 @@ class MainViewModelServersChangedTest {
         override fun testCurrentServerRealPing(requestId: String) {
             currentTests += requestId
         }
+        override fun respondOvnAuthResponse(content: String) = Unit
+        override fun cancelOvnAuth() = Unit
         override fun syncSubscriptions() = Unit
         override fun initAssets() = Unit
         override fun close() = Unit
@@ -209,7 +211,7 @@ class MainViewModelServersChangedTest {
 
         viewModel.testCurrentServerRealPing()
         val cancelled = source.currentTests.last()
-        assertEquals(MainStatus.Testing, viewModel.uiState.value.status)
+        assertEquals(MainStatus.Testing, viewModel.status.value)
         source.events.send(MainServiceEvent.MeasureDelayCancelled(cancelled))
         viewModel.awaitStatus(MainStatus.Connected)
         assertFalse(viewModel.uiState.value.isTesting)
@@ -230,7 +232,7 @@ class MainViewModelServersChangedTest {
         source.events.send(MainServiceEvent.MeasureDelayCancelled(cancelled))
         source.events.send(MainServiceEvent.MeasureDelayCancelled(answered))
         delay(200)
-        assertEquals(MainStatus.ConnectionTest(located), viewModel.uiState.value.status)
+        assertEquals(MainStatus.ConnectionTest(located), viewModel.status.value)
         assertFalse(viewModel.uiState.value.isTesting)
     }
 
@@ -563,7 +565,7 @@ class MainViewModelServersChangedTest {
     private fun MainViewModel.shownServers(groupId: String = SUB) = serverGroupState(groupId).value.servers.map(ServersCache::guid)
 
     private suspend fun MainViewModel.awaitStatus(status: MainStatus) {
-        withTimeout(5_000) { uiState.first { it.status == status } }
+        withTimeout(5_000) { this@awaitStatus.status.first { it == status } }
     }
 
     private suspend fun MainViewModel.awaitServers(vararg guids: String, groupId: String = SUB) {

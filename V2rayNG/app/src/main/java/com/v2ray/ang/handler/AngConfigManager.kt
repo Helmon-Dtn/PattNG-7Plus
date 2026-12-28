@@ -162,6 +162,10 @@ object AngConfigManager {
     private fun shareConfig(guid: String): String {
         try {
             val config = MmkvManager.decodeServerConfig(guid) ?: return ""
+            // PattNG: an OpenVPN profile is a whole .ovpn file, not a URI; sharing hands the raw file over.
+            if (config.configType == EConfigType.OPENVPN) {
+                return MmkvManager.decodeServerRaw(guid).orEmpty()
+            }
 
             return config.configType.protocolScheme + when (config.configType) {
                 EConfigType.VMESS -> VmessFmt.toUri(config)

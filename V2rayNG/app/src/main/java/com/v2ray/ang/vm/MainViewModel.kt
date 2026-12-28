@@ -20,11 +20,13 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.dto.entities.SubscriptionCache
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainServiceEvent
 import com.v2ray.ang.ui.mobile.main.MainStatus
@@ -90,6 +92,9 @@ private fun applyTestDelayResultsToRows(
     }
 }
 
+/** PattNG: the running OpenVPN server asked for credentials; [retry] when a previous answer was rejected. */
+data class OvnAuthRequest(val retry: Boolean)
+
 class MainViewModel(
     application: Application,
     private val savedStateHandle: SavedStateHandle,
@@ -112,6 +117,17 @@ class MainViewModel(
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    /**
+     * PattNG: the connection status on its own flow, so that its frequent changes (test progress, ping result,
+     * connecting text) do not rebuild the whole screen that collects [uiState].
+     */
+    private val _status = MutableStateFlow<MainStatus>(MainStatus.Disconnected)
+    val status: StateFlow<MainStatus> = _status.asStateFlow()
+
+    // ---------- OpenVPN credentials ----------
+    private val _ovnAuthRequest = MutableStateFlow<OvnAuthRequest?>(null)
+    val ovnAuthRequest: StateFlow<OvnAuthRequest?> = _ovnAuthRequest.asStateFlow()
 
     // ---------- Keyword filtering ----------
     private var filterJob: Job? = null
@@ -200,12 +216,16 @@ class MainViewModel(
             MainServiceEvent.StateStartSuccess -> {
                 toastSuccess(R.string.toast_services_success)
                 updateRunningState(true)
+                // PattNG: the accepted pair is kept only until the tunnel is really up, so a connect the server
+                // rejected or that never finished does not store it.
+                persistPendingOvnCredentials()
                 testCurrentServerRealPing()
             }
 
             is MainServiceEvent.StateStartFailure -> {
                 // The daemon attaches a reason only when it is a localized resource string, e.g.
                 // the Aether core stopping or missing on this ABI; the generic text is the fallback.
+                pendingOvnCredentials = null
                 if (!event.message.isNullOrBlank()) {
                     toastError(event.message)
                 } else {
@@ -216,15 +236,19 @@ class MainViewModel(
 
             is MainServiceEvent.StateConnecting -> {
                 if (uiState.value.isRunning) {
-                    _uiState.update { it.copy(status = MainStatus.Connecting(event.message)) }
+                    _status.value = MainStatus.Connecting(event.message)
                 }
             }
 
-            MainServiceEvent.StateStopSuccess -> updateRunningState(false)
+            MainServiceEvent.StateStopSuccess -> {
+                pendingOvnCredentials = null
+                updateRunningState(false)
+            }
             is MainServiceEvent.MeasureDelayResult -> {
                 // PattNG: the delay, then the IP lookup, of this request only; a late reply to an older one changes nothing.
                 if (!uiState.value.isRunning || !testRequests.answerCurrent(event.requestId)) return
-                _uiState.update { it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result)) }
+                _uiState.update { it.copy(isTesting = testRequests.isTesting) }
+                _status.value = MainStatus.ConnectionTest(event.result)
             }
 
             is MainServiceEvent.MeasureConfigSuccess -> {
@@ -234,7 +258,7 @@ class MainViewModel(
 
             is MainServiceEvent.MeasureConfigNotify -> {
                 if (event.requestId == testRequests.bulk?.id) {
-                    _uiState.update { it.copy(status = MainStatus.TestProgress(event.progress)) }
+                    _status.value = MainStatus.TestProgress(event.progress)
                 }
             }
 
@@ -260,7 +284,45 @@ class MainViewModel(
             MainServiceEvent.SubUpdateFinish -> {
                 setupGroupTab(forceRefresh = true)
             }
+
+            is MainServiceEvent.OvnAuthRequested -> {
+                _ovnAuthRequest.value = OvnAuthRequest(retry = event.retry)
+            }
         }
+    }
+
+    /** PattNG: the credentials the running OpenVPN server asked for, supplied to it. */
+    fun respondOvnAuth(username: String, password: String, remember: Boolean) {
+        _ovnAuthRequest.value = null
+        pendingOvnCredentials = if (remember) username to password else null
+        dataSource.respondOvnAuthResponse("$username\n$password")
+    }
+
+    /** PattNG: the user dismissed the OpenVPN credential prompt; the unanswered connect stops. */
+    fun cancelOvnAuth() {
+        _ovnAuthRequest.value = null
+        pendingOvnCredentials = null
+        dataSource.cancelOvnAuth()
+    }
+
+    /**
+     * PattNG: the pair the credential prompt should persist to the selected OpenVPN profile once the tunnel is up, or
+     * null when the prompt did not ask for Remember. Stored on [MainServiceEvent.StateStartSuccess] only, so a rejected
+     * or unfinished connect leaves the profile alone.
+     */
+    private var pendingOvnCredentials: Pair<String, String>? = null
+
+    /** PattNG: writes the pending pair to the selected OpenVPN profile, clearing what was held. */
+    private fun persistPendingOvnCredentials() {
+        val (username, password) = pendingOvnCredentials ?: return
+        pendingOvnCredentials = null
+        val guid = uiState.value.selectedGuid ?: return
+        val profile = MmkvManager.decodeServerConfig(guid) ?: return
+        if (profile.configType != EConfigType.OPENVPN) return
+        if (username.isBlank() && password.isBlank()) return
+        profile.username = username.ifBlank { null }
+        profile.password = password.ifBlank { null }
+        MmkvManager.encodeServerConfig(guid, profile)
     }
 
     private fun queueTestResult(result: RealPingResult, request: MainTestRequests.Bulk) {
@@ -371,6 +433,7 @@ class MainViewModel(
             is MainAction.MoveServer -> moveServer(action.groupId, action.fromGuid, action.toGuid)
             is MainAction.Search -> filterConfig(action.query)
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
+            is MainAction.ImportOvnConfig -> importOvnConfig(action.configText, action.name)
             MainAction.ImportClipboard -> importClipboardAsync()
             is MainAction.ShareClipboard -> {
                 AngConfigManager.share2Clipboard(app, action.guid)
@@ -395,6 +458,9 @@ class MainViewModel(
             MainAction.TestCurrentServer,
             MainAction.ImportQRcode,
             MainAction.ImportConfigLocal,
+            // PattNG: the OpenVPN export is owned by the activity, which holds the document-picker launcher.
+            is MainAction.ExportOvnFile,
+            MainAction.ImportOvn,
             is MainAction.ImportManually,
             MainAction.RestartService,
             MainAction.LocateSelectedServer,
@@ -686,6 +752,42 @@ class MainViewModel(
                     throw cancelled
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "Failed to import batch config", e)
+                    toastError(R.string.toast_failure)
+                }
+            }
+        }
+    }
+
+    /**
+     * PattNG: an imported OpenVPN configuration is stored whole as a profile of its own, named after its own friendly
+     * name, the [name] of the file it came from, or its remote host.
+     */
+    private fun importOvnConfig(configText: String, name: String) {
+        launchLoading {
+            withContext(ioDispatcher) {
+                try {
+                    val guid = com.v2ray.ang.vm.ProfileEditorRepository().saveProfile(
+                        guid = "",
+                        type = com.v2ray.ang.enums.EConfigType.OPENVPN,
+                        raw = configText,
+                    ) { profile ->
+                        profile.subscriptionId = uiState.value.selectedGroupId
+                        com.v2ray.ang.fmt.OvnFmt.endpoint(configText)?.let { (host, port) ->
+                            profile.server = host
+                            profile.serverPort = port
+                        }
+                        profile.remarks = com.v2ray.ang.fmt.OvnFmt.remarks(configText, name)
+                    }
+                    if (guid != null) {
+                        setupGroupTab(forceRefresh = true)
+                        toast(getString(R.string.toast_success))
+                    } else {
+                        toastError(R.string.toast_failure)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "Failed to import OpenVPN configuration", e)
                     toastError(R.string.toast_failure)
                 }
             }
@@ -1019,12 +1121,10 @@ class MainViewModel(
 
     private fun resetTestStatus() {
         _uiState.update {
-            it.copy(
-                isTesting = testRequests.isTesting,
-                status = if (testRequests.isTesting) MainStatus.Testing
-                else if (it.isRunning) MainStatus.Connected else MainStatus.Disconnected
-            )
+            it.copy(isTesting = testRequests.isTesting)
         }
+        _status.value = if (testRequests.isTesting) MainStatus.Testing
+        else if (_uiState.value.isRunning) MainStatus.Connected else MainStatus.Disconnected
     }
 
     fun testAllRealPing(onlyTcp: Boolean = false) {
@@ -1055,11 +1155,9 @@ class MainViewModel(
             onlyTcp = onlyTcp
         )
         _uiState.update {
-            it.copy(
-                isTesting = true,
-                status = MainStatus.Testing
-            )
+            it.copy(isTesting = true)
         }
+        _status.value = MainStatus.Testing
         bulkTestJob = viewModelScope.launch {
             withContext(ioDispatcher) {
                 clearAllTestDelayResults(serverGuids)
@@ -1086,7 +1184,8 @@ class MainViewModel(
     fun testCurrentServerRealPing() {
         if (!uiState.value.isRunning) return
         val requestId = testRequests.beginCurrent()
-        _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }
+        _uiState.update { it.copy(isTesting = true) }
+        _status.value = MainStatus.Testing
         testCurrentServerRealPingService(requestId)
     }
 
@@ -1126,13 +1225,14 @@ class MainViewModel(
     // ---------- Running state ----------
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
         if (!running || clearTestingText) testRequests.invalidateCurrent()
+        val wasRunning = _uiState.value.isRunning
         _uiState.update { state ->
             state.copy(
                 isRunning = running,
-                isTesting = testRequests.isTesting,
-                status = runningStatus(state.status, state.isRunning, running, clearTestingText)
+                isTesting = testRequests.isTesting
             )
         }
+        _status.value = runningStatus(_status.value, wasRunning, running, clearTestingText)
     }
 
     override fun onCleared() {

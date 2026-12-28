@@ -54,6 +54,19 @@ object JsonUtil {
     }
 
     /**
+     * Safely parses a JSON string into an object of the generic [type] (as [TypeToken] gives it). Returns null if parsing
+     * fails instead of throwing an exception.
+     */
+    fun <T> fromJsonSafe(src: String, type: Type): T? {
+        return try {
+            gson.fromJson(src, type)
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to parse JSON", e)
+            null
+        }
+    }
+
+    /**
      * Converts an object to its pretty-printed JSON representation.
      *
      * @param src The object to convert.

@@ -77,6 +77,26 @@ android {
         }
     }
 
+    // PattNG: `ovpnlibs` is an asset tree, so the ABI splits do not filter it and every APK carries all four ABIs.
+    // Drop the ABIs a build does not select from the merged assets on the way in: an armeabi-v7a phone build then
+    // does not pack the x86/x86_64 OpenVPN binaries (~14 MB), while a build with another ABI_FILTERS still has its own.
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+        doLast {
+            val selected = providers.gradleProperty("ABI_FILTERS")
+                .orNull?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+            if (selected.isEmpty()) return@doLast
+            val keep = selected.toSet()
+            outputs.files.forEach { output ->
+                val ovnRoot = file(output).resolve("ovpnlibs")
+                if (ovnRoot.isDirectory) {
+                    ovnRoot.listFiles()?.forEach { child ->
+                        if (child.isDirectory && child.name !in keep) child.deleteRecursively()
+                    }
+                }
+            }
+        }
+    }
+
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17

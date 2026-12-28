@@ -1,10 +1,12 @@
 package com.v2ray.ang.service
 
 import android.content.Context
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.AetherDelayTester
 import com.v2ray.ang.core.CoreConfigContextBuilder
 import com.v2ray.ang.core.CoreConfigManager
 import com.v2ray.ang.core.CoreNativeManager
+import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.dto.RealPingEvent
 import com.v2ray.ang.dto.entities.ProfileEntry
 import com.v2ray.ang.enums.EConfigType
@@ -13,6 +15,7 @@ import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
+import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -122,7 +125,20 @@ class RealPingWorkerService(
         // An Aether profile is measured through its core alone, unless its subscription chains it with
         // other hops: then it is measured as the chain it runs in, as every chained profile is.
         if (config.configType == EConfigType.AETHER && !CoreConfigContextBuilder.isChained(ProfileEntry(guid, config))) {
-            return AetherDelayTester.measure(context, guid, config, SettingsManager.getDelayTestUrl())
+            val r = AetherDelayTester.measure(context, guid, config, SettingsManager.getDelayTestUrl())
+            // WARN on purpose: LogUtil's default level is "warning", so an INFO line would never reach the log.
+            LogUtil.w(AppConfig.TAG, "PingPath: type=AETHER connected=${CoreServiceManager.isRunning()} path=core-socks dest=${SettingsManager.getDelayTestUrl()} ms=$r")
+            return r
+        }
+        // PattNG: an OpenVPN profile has no native core; measure its endpoint directly.
+        if (config.configType == EConfigType.OPENVPN) {
+            val url = config.server.orEmpty()
+            val port = config.serverPort.orEmpty().toIntOrNull() ?: return retFailure
+            val tcpTime = SpeedtestManager.socketConnectTime(url, port, 1000)
+            if (tcpTime <= -1L) return retFailure
+            // WARN on purpose: LogUtil's default level is "warning", so an INFO line would never reach the log.
+            LogUtil.w(AppConfig.TAG, "PingPath: type=OPENVPN connected=${CoreServiceManager.isRunning()} path=route dest=$url:$port ms=$tcpTime")
+            return tcpTime
         }
 
         val configResult = CoreConfigManager.getV2rayConfig4Speedtest(context, guid)
@@ -156,9 +172,12 @@ class RealPingWorkerService(
             }
         }
 
-        return RealPingExecutionLimiter.run(config.configType) {
+        val coreDelay = RealPingExecutionLimiter.run(config.configType) {
             CoreNativeManager.measureOutboundDelay(configResult.content, SettingsManager.getDelayTestUrl(), batch)
         }
+        // WARN on purpose: LogUtil's default level is "warning", so an INFO line would never reach the log.
+        LogUtil.w(AppConfig.TAG, "PingPath: type=${config.configType} connected=${CoreServiceManager.isRunning()} path=core-outbound dest=${SettingsManager.getDelayTestUrl()} ms=$coreDelay")
+        return coreDelay
     }
 
     private fun startTcping(guid: String): Long {
@@ -167,6 +186,12 @@ class RealPingWorkerService(
         val config = MmkvManager.decodeServerConfig(guid) ?: return retFailure
         if (config.configType == EConfigType.AETHER) {
             return AetherDelayTester.reachability(config)
+        }
+        // PattNG: an OpenVPN profile has no native core; measure its endpoint directly.
+        if (config.configType == EConfigType.OPENVPN) {
+            val url = config.server.orEmpty()
+            val port = config.serverPort.orEmpty().toIntOrNull() ?: return retFailure
+            return SpeedtestManager.socketConnectTime(url, port, 1000)
         }
         if (!config.configType.isComplexType()
             && config.configType != EConfigType.HYSTERIA2

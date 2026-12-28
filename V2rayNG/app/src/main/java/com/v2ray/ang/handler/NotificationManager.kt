@@ -15,6 +15,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.helper.NotificationHelper
+import com.v2ray.ang.service.CoreOvnService
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +39,18 @@ object NotificationManager {
     private var mNotificationManager: NotificationManager? = null
     private var statusLine: String? = null
     private var lastContentText: String? = null
+    /** PattNG: the OpenVPN tunnel service, when it is the running connection, see [attachOvnService]. */
+    @Volatile
+    private var ovnService: CoreOvnService? = null
+
+    /**
+     * PattNG: an OpenVPN connection owns the notification of this app while it runs. The native notification helpers
+     * resolve their service through [CoreServiceManager], which an OpenVPN-only connection never starts, so the
+     * [CoreOvnService] makes itself known here and is released when it ends.
+     */
+    fun attachOvnService(service: CoreOvnService?) {
+        ovnService = service
+    }
 
     /**
      * Shows a line above the traffic text while the running profile cannot carry traffic yet;
@@ -64,7 +77,7 @@ object NotificationManager {
      */
     fun startSpeedNotification() {
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
-        if (speedNotificationJob != null || CoreServiceManager.isRunning() == false) return
+        if (speedNotificationJob != null || (CoreServiceManager.isRunning() == false && ovnService == null)) return
 
         var lastZeroSpeed = false
 
@@ -262,6 +275,22 @@ object NotificationManager {
         }
         val sinceLastQueryInSeconds = sinceLastQueryIn / 1000.0
 
+        // PattNG: an OpenVPN tunnel has no outbound tags; its whole traffic is proxy, read from the tun device.
+        val ovn = ovnService
+        if (ovn != null) {
+            val (proxyUplink, proxyDownlink) = ovn.pollTraffic()
+            val proxyTotal = proxyUplink + proxyDownlink
+            val zeroSpeed = proxyTotal == 0L
+            if (!zeroSpeed || !lastZeroSpeed) {
+                val text = StringBuilder()
+                appendSpeedString(text, AppConfig.TAG_PROXY, proxyUplink.toDouble(), proxyDownlink.toDouble())
+                appendSpeedString(text, AppConfig.TAG_DIRECT, 0.0, 0.0)
+                updateNotification(text.toString(), proxyTotal, 0)
+            }
+            lastQueryTime = queryTime
+            return zeroSpeed
+        }
+
         var proxyUplink = 0L
         var proxyDownlink = 0L
         var directUplink = 0L
@@ -316,6 +345,6 @@ object NotificationManager {
      * @return The service instance.
      */
     private fun getService(): Service? {
-        return CoreServiceManager.serviceControl?.get()?.getService()
+        return ovnService ?: CoreServiceManager.serviceControl?.get()?.getService()
     }
 }

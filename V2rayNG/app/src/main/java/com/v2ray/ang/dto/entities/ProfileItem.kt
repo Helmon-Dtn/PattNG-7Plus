@@ -200,6 +200,17 @@ data class ProfileItem(
 
     /** The command line of this profile's core, written by hand in place of the one built from the settings; null follows the settings. */
     var aetherCommand: String? = null,
+
+    /**
+     * PattNG: the OpenVPN proxy of this profile: "http" or "socks5", the host and port, and the optional username and
+     * password for proxy authentication. Null fields mean no proxy (or no proxy account). Only an OpenVPN profile takes
+     * them, as a `http-proxy`/`socks-proxy` directive prepended to the configuration the tunnel runs.
+     */
+    var ovnProxyType: String? = null,
+    var ovnProxyHost: String? = null,
+    var ovnProxyPort: String? = null,
+    var ovnProxyUsername: String? = null,
+    var ovnProxyPassword: String? = null,
 ) {
 
     companion object {

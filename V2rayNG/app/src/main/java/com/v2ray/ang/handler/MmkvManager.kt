@@ -5,6 +5,9 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -12,6 +15,7 @@ import com.tencent.mmkv.MMKV
 import com.tencent.mmkv.MMKVHandler
 import com.tencent.mmkv.MMKVLogLevel
 import com.tencent.mmkv.MMKVRecoverStrategic
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
 import com.v2ray.ang.AppConfig.PREF_IS_BOOTED
 import com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
@@ -22,22 +26,57 @@ import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.dto.entities.RulesetItem
+import com.v2ray.ang.dto.entities.SavedAccount
 import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.extension.moveGuid
+import com.google.gson.reflect.TypeToken
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 internal class ProfileStorageException(message: String) : IllegalStateException(message)
 
 object MmkvManager {
+
+    /**
+     * PattNG: a revision that rises on every settings write, so a Compose screen reading a setting here can rebuild
+     * when another screen changes it (settings editors, the update-notification master switch, saved accounts, ...).
+     * Without it a value read with `remember { ... }` stays the launch value until the app is restarted.
+     */
+    private val _settingsRevision = MutableStateFlow(0)
+    val settingsRevision: StateFlow<Int> = _settingsRevision.asStateFlow()
+
+    /** PattNG: tells readers of [settingsRevision] that a settings value changed and should be read again. */
+    fun bumpSettingsRevision() {
+        _settingsRevision.value += 1
+    }
+
+    /**
+     * PattNG: the latest [settingsRevision], for a screen that wants a persisted value to follow writes made by
+     * another screen; read the value in a `remember(revision) { ... }` block.
+     */
+    @Composable
+    fun rememberSettingsRevision(): State<Int> = settingsRevision.collectAsState()
+
+    /** PattNG: the saved accounts, in their order, as they were stored; none when nothing was stored. */
+    fun getSavedAccounts(): List<SavedAccount> =
+        decodeSettingsString(AppConfig.PREF_SAVED_ACCOUNTS)
+            ?.let { JsonUtil.fromJsonSafe(it, object : TypeToken<List<SavedAccount>>() {}.type) }
+            ?: emptyList()
+
+    /** PattNG: stores the saved accounts [accounts] whole, see [getSavedAccounts]. */
+    fun putSavedAccounts(accounts: List<SavedAccount>): Boolean =
+        encodeSettings(AppConfig.PREF_SAVED_ACCOUNTS, JsonUtil.toJson(accounts))
 
     //region private
 
@@ -1072,7 +1111,9 @@ object MmkvManager {
      * @return Whether the encoding was successful.
      */
     fun encodeSettings(key: String, value: String?): Boolean {
-        return settingsStorage.encode(key, value)
+        val ok = settingsStorage.encode(key, value)
+        bumpSettingsRevision()
+        return ok
     }
 
     /**
@@ -1083,7 +1124,9 @@ object MmkvManager {
      * @return Whether the encoding was successful.
      */
     fun encodeSettings(key: String, value: Int): Boolean {
-        return settingsStorage.encode(key, value)
+        val ok = settingsStorage.encode(key, value)
+        bumpSettingsRevision()
+        return ok
     }
 
     /**
@@ -1094,7 +1137,9 @@ object MmkvManager {
      * @return Whether the encoding was successful.
      */
     fun encodeSettings(key: String, value: Long): Boolean {
-        return settingsStorage.encode(key, value)
+        val ok = settingsStorage.encode(key, value)
+        bumpSettingsRevision()
+        return ok
     }
 
     /**
@@ -1105,7 +1150,9 @@ object MmkvManager {
      * @return Whether the encoding was successful.
      */
     fun encodeSettings(key: String, value: Float): Boolean {
-        return settingsStorage.encode(key, value)
+        val ok = settingsStorage.encode(key, value)
+        bumpSettingsRevision()
+        return ok
     }
 
     /**
@@ -1116,7 +1163,9 @@ object MmkvManager {
      * @return Whether the encoding was successful.
      */
     fun encodeSettings(key: String, value: Boolean): Boolean {
-        return settingsStorage.encode(key, value)
+        val ok = settingsStorage.encode(key, value)
+        bumpSettingsRevision()
+        return ok
     }
 
     /**
@@ -1127,7 +1176,9 @@ object MmkvManager {
      * @return Whether the encoding was successful.
      */
     fun encodeSettings(key: String, value: MutableSet<String>): Boolean {
-        return settingsStorage.encode(key, value)
+        val ok = settingsStorage.encode(key, value)
+        bumpSettingsRevision()
+        return ok
     }
 
     /**

@@ -63,6 +63,9 @@ class MainRepository(
                     .serializable<ConnectionTestResult>("content")
                     ?.let { MainServiceEvent.MeasureDelayResult(it, requestId) }
                 AppConfig.MSG_MEASURE_DELAY_CANCEL -> MainServiceEvent.MeasureDelayCancelled(requestId)
+                AppConfig.MSG_OVN_AUTH_REQUEST -> MainServiceEvent.OvnAuthRequested(
+                    safeIntent.getStringExtra("content").orEmpty() == "retry"
+                )
 
                 AppConfig.MSG_MEASURE_CONFIG_SUCCESS -> safeIntent
                     .serializable<RealPingResult>("content")
@@ -222,6 +225,14 @@ class MainRepository(
             // Only the daemon takes this message as well, so a test nobody took found no service either.
             MainServiceEvent.forStateQuery(handled)?.let { mainServiceEventChannel.trySend(it) }
         }
+    }
+
+    override fun respondOvnAuthResponse(content: String) {
+        MessageHelper.sendMsg2Service(app, AppConfig.MSG_OVN_AUTH_RESPONSE, content)
+    }
+
+    override fun cancelOvnAuth() {
+        MessageHelper.sendMsg2Service(app, AppConfig.MSG_OVN_AUTH_CANCEL, "")
     }
 
     override fun syncSubscriptions() {

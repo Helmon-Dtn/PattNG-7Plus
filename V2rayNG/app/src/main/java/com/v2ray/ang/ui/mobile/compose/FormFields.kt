@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
@@ -49,6 +50,7 @@ fun FormTextField(
     isError: Boolean = false,
     supportingText: String? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     Box(
         modifier = modifier
@@ -63,6 +65,7 @@ fun FormTextField(
             isError = isError,
             supportingText = supportingText?.let { { Text(it) } },
             trailingIcon = trailingIcon,
+            visualTransformation = visualTransformation,
             singleLine = false,
             maxLines = maxLines,
             enabled = enabled,

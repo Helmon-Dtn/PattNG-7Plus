@@ -97,6 +97,7 @@ object AppConfig {
     const val PREF_DNS_SERVE_STALE = "pref_dns_serve_stale"
     const val PREF_DELAY_TEST_URL = "pref_delay_test_url"
     const val PREF_IP_API_URL = "pref_ip_api_url"
+    const val PREF_SAVED_ACCOUNTS = "pref_saved_accounts"
     const val PREF_LOGLEVEL = "pref_core_loglevel"
     const val PREF_OUTBOUND_DOMAIN_RESOLVE_METHOD = "pref_outbound_domain_resolve_method"
     const val PREF_MODE = "pref_mode"
@@ -290,6 +291,13 @@ object AppConfig {
      */
     const val MSG_SERVERS_CHANGED = 9
 
+    /** PattNG: the OpenVPN server asked the running connection for an account (service -> UI). */
+    const val MSG_OVN_AUTH_REQUEST = 95
+    /** PattNG: the credentials for the OpenVPN server's ask, "user\npass" (UI -> service). */
+    const val MSG_OVN_AUTH_RESPONSE = 96
+    /** PattNG: the user dismissed the OpenVPN credential prompt; stop the unanswered connect (UI -> service). */
+    const val MSG_OVN_AUTH_CANCEL = 97
+
     /** Notification channel IDs and names. */
     // Use a new ID because Android does not let an app raise an existing channel's importance.
     const val RAY_NG_CHANNEL_ID = "CORE_M_CH_ID_V2"
@@ -312,6 +320,8 @@ object AppConfig {
     const val HY2 = "hy2://"
     const val V2RAYNFMTS = "v2rayn://"
     const val AETHER = "aether://"
+    /** PattNG: an imported OpenVPN configuration, an `import ovpn` profile. */
+    const val OPENVPN = "openvpn://"
 
     /** Give a good name to this, IDK*/
     const val VPN = "VPN"
