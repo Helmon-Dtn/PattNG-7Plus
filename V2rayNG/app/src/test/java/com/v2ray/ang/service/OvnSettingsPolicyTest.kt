@@ -1,0 +1,82 @@
+package com.v2ray.ang.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class OvnSettingsPolicyTest {
+
+    @Test
+    fun emptyStateListsNothing() {
+        assertTrue(
+            OvnSettingsPolicy.inactiveOnOvn(
+                sniffing = false, routeOnly = false, fakeDns = false, localDns = false,
+                appendHttpProxy = false, proxySharing = false,
+                domainStrategySet = false, remoteDnsSet = false, domesticDnsSet = false,
+                routingRulesetSet = false, bypassLanIgnored = false,
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun everyOnSettingIsReported() {
+        val tokens = OvnSettingsPolicy.inactiveOnOvn(
+            sniffing = true, routeOnly = true, fakeDns = true, localDns = true,
+            appendHttpProxy = true, proxySharing = true,
+            domainStrategySet = true, remoteDnsSet = true, domesticDnsSet = true,
+            routingRulesetSet = true, bypassLanIgnored = true,
+        )
+        assertEquals(
+            listOf(
+                OvnSettingsPolicy.TOKEN_SNIFFING,
+                OvnSettingsPolicy.TOKEN_ROUTE_ONLY,
+                OvnSettingsPolicy.TOKEN_FAKE_DNS,
+                OvnSettingsPolicy.TOKEN_LOCAL_DNS,
+                OvnSettingsPolicy.TOKEN_APPEND_HTTP_PROXY,
+                OvnSettingsPolicy.TOKEN_PROXY_SHARING,
+                OvnSettingsPolicy.TOKEN_DOMAIN_STRATEGY,
+                OvnSettingsPolicy.TOKEN_REMOTE_DNS,
+                OvnSettingsPolicy.TOKEN_DOMESTIC_DNS,
+                OvnSettingsPolicy.TOKEN_ROUTING_RULESET,
+                OvnSettingsPolicy.TOKEN_BYPASS_LAN,
+            ),
+            tokens,
+        )
+    }
+
+    @Test
+    fun bypassLanIsReportedOnlyWhenOneIsOnAndIgnored() {
+        assertEquals(
+            listOf(OvnSettingsPolicy.TOKEN_BYPASS_LAN),
+            OvnSettingsPolicy.inactiveOnOvn(
+                sniffing = false, routeOnly = false, fakeDns = false, localDns = false,
+                appendHttpProxy = false, proxySharing = false,
+                domainStrategySet = false, remoteDnsSet = false, domesticDnsSet = false,
+                routingRulesetSet = false, bypassLanIgnored = true,
+            ),
+        )
+        assertTrue(
+            OvnSettingsPolicy.inactiveOnOvn(
+                sniffing = false, routeOnly = false, fakeDns = false, localDns = false,
+                appendHttpProxy = false, proxySharing = false,
+                domainStrategySet = false, remoteDnsSet = false, domesticDnsSet = false,
+                routingRulesetSet = false, bypassLanIgnored = false,
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun fallbackRoutesBypassLanSkipsPrivateRanges() {
+        val publicOnly = OvnSettingsPolicy.fallbackRoutes(true, listOf("0.0.0.0/0", "10.0.0.0/8"))
+        assertEquals(listOf("0.0.0.0" to 0, "10.0.0.0" to 8), publicOnly)
+        assertEquals(listOf("0.0.0.0" to 0), OvnSettingsPolicy.fallbackRoutes(false, listOf("10.0.0.0/8")))
+    }
+
+    @Test
+    fun fallbackRoutesDropsMalformedEntries() {
+        assertEquals(
+            listOf("1.2.3.0" to 24),
+            OvnSettingsPolicy.fallbackRoutes(true, listOf("1.2.3.0/24", "not-a-cidr", "x/y", "1.1.1.1/notNumber")),
+        )
+    }
+}

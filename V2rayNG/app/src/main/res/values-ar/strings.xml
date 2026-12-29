@@ -915,4 +915,5 @@
     <string name="action_clear">مسح</string>
     <string name="connection_connected_tv">متصل</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
+    <string name="ovn_inactive_status">غير مفعّلة على OpenVPN: %1$s</string>
 </resources>

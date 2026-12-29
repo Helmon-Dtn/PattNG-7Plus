@@ -28,6 +28,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
+import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.HttpUtil
@@ -46,6 +47,8 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
     private val startedSuccess = AtomicBoolean(false)
     private var tunnel: OvnTunnel? = null
     private var tun: ParcelFileDescriptor? = null
+    /** PattNG: whether the last tun's pushed routes covered the whole internet, for the bypass-LAN status. */
+    private var lastCoversAll = false
 
     /** PattNG: the last tun receive/transmit byte counts and when they were taken, for the speed notification. */
     private var lastRx = 0L
@@ -143,6 +146,10 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
         prefix: Int,
         dns: List<String>,
         routes: List<String>,
+        local6: String?,
+        prefix6: Int,
+        dns6: List<String>,
+        routes6: List<String>,
     ): ParcelFileDescriptor? {
         if (tun?.fileDescriptor?.valid() == true) {
             tun?.close()
@@ -151,7 +158,8 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
         return try {
             val builder = Builder()
             builder.setSession("PattNG-OVPN")
-            builder.setMtu(1500)
+            // PattNG: the tun takes the global VPN MTU, as every VPN tun of the app does, instead of a fixed value.
+            builder.setMtu(SettingsManager.getVpnMtu())
             builder.addAddress(local ?: "10.8.0.4", prefix)
             var coversAll = false
             for (route in routes) {
@@ -164,14 +172,56 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
                 } catch (ignored: Exception) {
                 }
             }
-            if (!coversAll) builder.addRoute("0.0.0.0", 0)
-            for (server in dns) {
+            // PattNG: with no covering route pushed, route the whole internet — or, with bypass-LAN, the public
+            // ranges of it, so the private/LAN ranges stay direct, as the other VPN tun does.
+            if (!coversAll) {
+                OvnSettingsPolicy.fallbackRoutes(
+                    bypassLan = SettingsManager.routingRulesetsBypassLan(),
+                    routedIpList = AppConfig.ROUTED_IP_LIST,
+                ).forEach { (addr, pfx) ->
+                    try {
+                        builder.addRoute(addr, pfx)
+                    } catch (ignored: Exception) {
+                    }
+                }
+            }
+            lastCoversAll = coversAll
+            // PattNG: the server's pushed IPv6 lives on the interface, honoring the global IPv6 setting as the other
+            // VPN tun does; without a pushed IPv6 address there is nothing to add, so the interface stays IPv4.
+            if (MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED, AppConfig.DEFAULT_IPV6_ENABLED) &&
+                !local6.isNullOrBlank()
+            ) {
+                try {
+                    builder.addAddress(local6, prefix6)
+                    if (routes6.isEmpty()) {
+                        builder.addRoute("::", 0)
+                    } else {
+                        for (route in routes6) {
+                            val p = route.split("/")
+                            if (p.size != 2) continue
+                            val pfx = p[1].toIntOrNull() ?: continue
+                            builder.addRoute(p[0], pfx)
+                        }
+                    }
+                } catch (ignored: Exception) {
+                }
+                for (server in dns6) {
+                    try {
+                        builder.addDnsServer(server)
+                    } catch (ignored: IllegalArgumentException) {
+                    }
+                }
+            }
+            // PattNG: the DNS of the tun is the pushed servers, then the app's global VPN DNS, deduplicated; a bare
+            // fallback only when neither name any.
+            val effectiveDns = (dns + SettingsManager.getVpnDnsServers()).distinct()
+            for (server in effectiveDns) {
                 try {
                     builder.addDnsServer(server)
                 } catch (ignored: IllegalArgumentException) {
                 }
             }
-            if (dns.isEmpty()) {
+            if (effectiveDns.isEmpty()) {
                 builder.addDnsServer("8.8.8.8")
                 builder.addDnsServer("1.1.1.1")
             }
@@ -196,11 +246,57 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
                 MmkvManager.encodeOvnTunnelUp(true)
                 MessageHelper.sendMsg2UI(this, AppConfig.MSG_STATE_START_SUCCESS, "")
                 showOvnNotification()
+                val status = inactiveOvnStatus()
+                if (status != null) {
+                    NotificationManager.setStatusLine(status)
+                    LogUtil.w(AppConfig.TAG, "StartCore-OVN: settings inactive on this tunnel: $status")
+                }
             }
         }
         val what = if (connected) AppConfig.MSG_STATE_RUNNING else AppConfig.MSG_STATE_CONNECTING
         MessageHelper.sendMsg2UI(this, what, message)
     }
+
+    /**
+     * PattNG: a one-line status for the banner saying which app-global settings are on but have no effect on the
+     * OpenVPN tunnel, or null when none is: the user asked that what the tunnel cannot honor is told, not silently
+     * ignored. The tokens come from the pure [OvnSettingsPolicy]; the labels are the settings' own, so every locale
+     * already has them.
+     */
+    private fun inactiveOvnStatus(): String? {
+        val tokens = OvnSettingsPolicy.inactiveOnOvn(
+            sniffing = MmkvManager.decodeSettingsBool(AppConfig.PREF_SNIFFING_ENABLED, true),
+            routeOnly = MmkvManager.decodeSettingsBool(AppConfig.PREF_ROUTE_ONLY_ENABLED, false),
+            fakeDns = MmkvManager.decodeSettingsBool(AppConfig.PREF_FAKE_DNS_ENABLED, false),
+            localDns = MmkvManager.decodeSettingsBool(AppConfig.PREF_LOCAL_DNS_ENABLED, true),
+            appendHttpProxy = MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY, false),
+            proxySharing = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROXY_SHARING, false),
+            domainStrategySet = MmkvManager.decodeSettingsString(AppConfig.PREF_ROUTING_DOMAIN_STRATEGY) != null,
+            remoteDnsSet = !MmkvManager.decodeSettingsString(AppConfig.PREF_REMOTE_DNS).isNullOrBlank(),
+            domesticDnsSet = !MmkvManager.decodeSettingsString(AppConfig.PREF_DOMESTIC_DNS).isNullOrBlank(),
+            routingRulesetSet = !MmkvManager.decodeSettingsString(AppConfig.PREF_ROUTING_RULESET).isNullOrBlank(),
+            bypassLanIgnored = SettingsManager.routingRulesetsBypassLan() && lastCoversAll,
+        )
+        if (tokens.isEmpty()) return null
+        val labels = tokens.joinToString(", ") { ovnInactiveLabel(it) }
+        return getString(R.string.ovn_inactive_status, labels)
+    }
+
+    private fun ovnInactiveLabel(token: String): String =
+        when (token) {
+            OvnSettingsPolicy.TOKEN_SNIFFING -> getString(R.string.title_pref_sniffing_enabled)
+            OvnSettingsPolicy.TOKEN_ROUTE_ONLY -> getString(R.string.title_pref_route_only_enabled)
+            OvnSettingsPolicy.TOKEN_FAKE_DNS -> getString(R.string.title_pref_fake_dns_enabled)
+            OvnSettingsPolicy.TOKEN_LOCAL_DNS -> getString(R.string.title_pref_local_dns_enabled)
+            OvnSettingsPolicy.TOKEN_APPEND_HTTP_PROXY -> getString(R.string.title_pref_append_http_proxy)
+            OvnSettingsPolicy.TOKEN_PROXY_SHARING -> getString(R.string.title_pref_proxy_sharing_enabled)
+            OvnSettingsPolicy.TOKEN_DOMAIN_STRATEGY -> getString(R.string.routing_settings_domain_strategy)
+            OvnSettingsPolicy.TOKEN_REMOTE_DNS -> getString(R.string.title_pref_remote_dns)
+            OvnSettingsPolicy.TOKEN_DOMESTIC_DNS -> getString(R.string.title_pref_domestic_dns)
+            OvnSettingsPolicy.TOKEN_ROUTING_RULESET -> getString(R.string.routing_settings_title)
+            OvnSettingsPolicy.TOKEN_BYPASS_LAN -> getString(R.string.title_pref_vpn_bypass_lan)
+            else -> token
+        }
 
     /** PattNG: the OpenVPN server asked for an account the tunnel does not hold; the screen prompts for it. */
     override fun onAuthRequired(retry: Boolean) {

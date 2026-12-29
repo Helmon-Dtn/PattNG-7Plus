@@ -817,4 +817,5 @@
     <string name="action_clear">پاکول</string>
     <string name="connection_connected_tv">وصل دی</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
+    <string name="ovn_inactive_status">په OpenVPN کې فعاله نه ده: %1$s</string>
 </resources>

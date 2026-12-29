@@ -29,7 +29,16 @@ internal interface OvnTunnelCallbacks {
     fun protectSocket(fd: Int): Boolean
 
     /** A tun for the pushed configuration, or null when the VpnService refused one. */
-    fun openTun(local: String?, prefix: Int, dns: List<String>, routes: List<String>): ParcelFileDescriptor?
+    fun openTun(
+        local: String?,
+        prefix: Int,
+        dns: List<String>,
+        routes: List<String>,
+        local6: String?,
+        prefix6: Int,
+        dns6: List<String>,
+        routes6: List<String>,
+    ): ParcelFileDescriptor?
 
     /** The tunnel reached a connection state; the message is for the connecting/connected status. */
     fun onTunnelState(connected: Boolean, message: String)
@@ -76,6 +85,11 @@ internal class OvnTunnel(
     private var ifConfigPrefix = 30
     private val dnsList = ArrayList<String>()
     private val routeCidrs = ArrayList<String>()
+    /** PattNG: the configuration's pushed IPv6, applied to the tun like its IPv4 when the global IPv6 setting is on. */
+    private var ifConfigLocal6: String? = null
+    private var ifConfigPrefix6 = 64
+    private val dns6List = ArrayList<String>()
+    private val route6Cidrs = ArrayList<String>()
 
     /** The status line of the last "Initialization Sequence Completed". */
     @Volatile
@@ -314,7 +328,10 @@ internal class OvnTunnel(
                 needOk(out, "PROTECTFD", "ok")
             }
             "OPENTUN" -> {
-                val pfd = callbacks.openTun(ifConfigLocal, ifConfigPrefix, dnsList, routeCidrs)
+                val pfd = callbacks.openTun(
+                    ifConfigLocal, ifConfigPrefix, dnsList, routeCidrs,
+                    ifConfigLocal6, ifConfigPrefix6, dns6List, route6Cidrs,
+                )
                 if (pfd == null) {
                     needOk(out, "OPENTUN", "cancel")
                     return
@@ -356,7 +373,32 @@ internal class OvnTunnel(
                 }
                 needOk(out, "ROUTE", "ok")
             }
-            "IFCONFIG6", "ROUTE6", "DNS6SERVER", "DNSDOMAIN", "HTTPPROXY" -> needOk(out, name, "ok")
+            "IFCONFIG6" -> {
+                val p = extraOf(arg).split("/")
+                if (p.isNotEmpty() && p[0].isNotBlank()) {
+                    ifConfigLocal6 = p[0]
+                    ifConfigPrefix6 = p.getOrNull(1)?.trim()?.toIntOrNull() ?: 64
+                }
+                needOk(out, "IFCONFIG6", "ok")
+            }
+            "ROUTE6" -> {
+                val parts = extraOf(arg).split(" ")
+                val cidr = when {
+                    parts.isEmpty() -> null
+                    parts[0].contains("/") -> parts[0]
+                    parts.size >= 2 -> "${parts[0]}/${parts[1]}"
+                    else -> null
+                }
+                cidr?.takeIf { it.isNotBlank() && !route6Cidrs.contains(it) }?.let { route6Cidrs.add(it) }
+                needOk(out, "ROUTE6", "ok")
+            }
+            "DNS6SERVER" -> {
+                extraOf(arg).split(" ").firstOrNull()
+                    ?.takeIf { it.isNotBlank() && !dns6List.contains(it) }
+                    ?.let { dns6List.add(it) }
+                needOk(out, "DNS6SERVER", "ok")
+            }
+            "DNSDOMAIN", "HTTPPROXY" -> needOk(out, name, "ok")
             else -> callbacks.onTunnelLog("ovn-mgmt: unknown need-ok $arg")
         }
     }

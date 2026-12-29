@@ -911,4 +911,5 @@
     <string name="connection_disconnected_short">قطع است</string>
     <string name="connection_connecting_short">در حال اتصال</string>
     <string name="menu_item_import_config_ovpn">ایمپورت کانفیگ OpenVPN</string>
+    <string name="ovn_inactive_status">روی OpenVPN فعال نیست: %1$s</string>
 </resources>

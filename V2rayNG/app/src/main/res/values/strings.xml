@@ -922,4 +922,5 @@
     <!-- PattNG-7Plus: the short bottom-bar word while the tunnel is not confirmed yet; the dots are drawn by the UI. -->
     <string name="connection_connecting_short">Connecting</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
+    <string name="ovn_inactive_status">Inactive on OpenVPN: %1$s</string>
 </resources>

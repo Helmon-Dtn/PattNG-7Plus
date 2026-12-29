@@ -907,4 +907,5 @@
     <string name="action_clear">روفتن</string>
     <string name="connection_connected_tv">منپیز هڌ</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
+    <string name="ovn_inactive_status">روی OpenVPN فعال نی: %1$s</string>
 </resources>
