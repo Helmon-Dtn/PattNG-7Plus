@@ -226,10 +226,10 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
                 builder.addDnsServer("1.1.1.1")
             }
             // PattNG: the OpenVPN tunnel's tun honors the same per-app proxy routing as every other tun this app
-            // opens. Unlike the Xray VPN tun, this app's own package stays on the tun when per-app proxy is off: its
-            // own request to the app's IP API must ride the tunnel out at the exit for the connected check, and the
+            // opens. Unlike the Xray VPN tun, this app's own package stays on the tun in every per-app mode: its own
+            // request to the app's IP API must ride the tunnel out at the exit for the connected check, and the
             // OpenVPN process's own sockets are protected individually, so nothing of the tunnel needs the bypass.
-            builder.applyVpnPerAppProxyFromSettings()
+            builder.applyVpnPerAppProxyFromSettings(keepSelfOnTunAlways = true)
             tun = builder.establish()
             LogUtil.i(AppConfig.TAG, "StartCore-OVN: tun established local=$local")
             tun

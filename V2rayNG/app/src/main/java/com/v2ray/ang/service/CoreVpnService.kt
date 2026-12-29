@@ -193,8 +193,10 @@ class CoreVpnService : VpnService(), ServiceControl {
             configureNetworkSettings(builder, ipv6)
 
             // Configure app-specific settings (session name and per-app proxy)
-            // PattNG: the per-app routing is shared with the OpenVPN tunnel's tun, see VpnPerAppProxy.kt.
-            builder.applyVpnPerAppProxyFromSettings(excludeSelfWhenOff = true)
+            // PattNG: the per-app routing is shared with the OpenVPN tunnel's tun, see VpnPerAppProxy.kt. The Xray
+            // core bypasses this app's own package: it resolves through its own local proxy and must see the
+            // underlying network, unlike the OpenVPN tunnel's tun which keeps it on the tun.
+            builder.applyVpnPerAppProxyFromSettings(excludeSelfWhenOff = true, keepSelfOnTunAlways = false)
 
             // Close the old interface since the parameters have been changed
             try {
@@ -227,7 +229,7 @@ class CoreVpnService : VpnService(), ServiceControl {
     private fun establishWithoutIpv6(): ParcelFileDescriptor {
         val builder = Builder()
         configureNetworkSettings(builder, ipv6 = false)
-        builder.applyVpnPerAppProxyFromSettings(excludeSelfWhenOff = true)
+        builder.applyVpnPerAppProxyFromSettings(excludeSelfWhenOff = true, keepSelfOnTunAlways = false)
         configurePlatformFeatures(builder)
         return builder.establish()!!
     }

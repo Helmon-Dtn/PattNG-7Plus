@@ -66,4 +66,44 @@ class VpnPerAppProxyTest {
         assertEquals(emptyList<String>(), rules.disallowed)
         assertEquals(listOf("a"), rules.allowed)
     }
+
+    @Test
+    fun offKeepsTheAppItselfOnTheTunWhenItMustRideTheTun() {
+        val rules = vpnPerAppRules(
+            self, perAppEnabled = false, bypassApps = false, selected = setOf("a", "b"),
+            excludeSelfWhenOff = true, keepSelfOnTunAlways = true,
+        )
+        assertEquals(emptyList<String>(), rules.disallowed)
+        assertEquals(emptyList<String>(), rules.allowed)
+    }
+
+    @Test
+    fun enabledWithoutSelectionKeepsTheAppItselfOnTheTunWhenItMustRideTheTun() {
+        val rules = vpnPerAppRules(
+            self, perAppEnabled = true, bypassApps = false, selected = null,
+            excludeSelfWhenOff = true, keepSelfOnTunAlways = true,
+        )
+        assertEquals(emptyList<String>(), rules.disallowed)
+        assertEquals(emptyList<String>(), rules.allowed)
+    }
+
+    @Test
+    fun bypassModeKeepsTheAppItselfOnTheTunWhenItMustRideTheTun() {
+        val rules = vpnPerAppRules(
+            self, perAppEnabled = true, bypassApps = true, selected = setOf("a", "b"),
+            excludeSelfWhenOff = true, keepSelfOnTunAlways = true,
+        )
+        assertEquals(setOf("a", "b"), rules.disallowed.toSet())
+        assertEquals(emptyList<String>(), rules.allowed)
+    }
+
+    @Test
+    fun proxyModeRoutesTheSelectedAndTheAppItselfWhenItMustRideTheTun() {
+        val rules = vpnPerAppRules(
+            self, perAppEnabled = true, bypassApps = false, selected = setOf("a", "b"),
+            excludeSelfWhenOff = true, keepSelfOnTunAlways = true,
+        )
+        assertEquals(emptyList<String>(), rules.disallowed)
+        assertEquals(setOf(self, "a", "b"), rules.allowed.toSet())
+    }
 }
