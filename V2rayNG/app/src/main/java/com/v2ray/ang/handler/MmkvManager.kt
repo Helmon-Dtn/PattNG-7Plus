@@ -288,6 +288,14 @@ object MmkvManager {
         }
     }
 
+    /** PattNG: the OVN daemon's flag that its OpenVPN tunnel is up right now, written by the daemon for any process. */
+    fun encodeOvnTunnelUp(up: Boolean) {
+        mainStorage.encode("ovn_tunnel_up", up)
+    }
+
+    /** PattNG: whether the OVN daemon's OpenVPN tunnel is up; multi-process MMKV reads the daemon's latest write. */
+    fun decodeOvnTunnelUp(): Boolean = mainStorage.decodeBool("ovn_tunnel_up", false)
+
     /**
      * Decodes all server list (merged from all subscriptions including default subscription).
      * Use this when you need the complete server list.

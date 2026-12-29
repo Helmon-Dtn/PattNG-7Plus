@@ -24,19 +24,15 @@ import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.LogUtil
-import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -97,16 +93,6 @@ class RealPingWorkerService(
 
     // Names the measurements of this batch in the native core, so that cancel() ends them and no other batch's
     private val batch = UUID.randomUUID().toString()
-
-    // PattNG: whether the OVN daemon's tunnel is up, asked once per batch on an ordered broadcast that only a running
-    // CoreOvnService acknowledges; its OpenVPN rows then probe direct and protected through that daemon.
-    private val ovnTunnelUp: Deferred<Boolean> = scope.async {
-        suspendCancellableCoroutine { cont ->
-            MessageHelper.sendMsg2ServiceForResult(context, AppConfig.MSG_OVN_IS_RUNNING, "") { handled ->
-                if (cont.isActive) cont.resume(handled)
-            }
-        }
-    }
 
     private val runningCount = AtomicInteger(0)
     private val totalCount = AtomicInteger(0)
@@ -176,7 +162,7 @@ class RealPingWorkerService(
         }
         // PattNG: while an OpenVPN tunnel is up, an unprotected probe socket would ride its tun out at the exit. The OVN
         // daemon alone can protect a socket from its own tunnel, so a profile with a direct endpoint is probed there.
-        if (needsOvnDirectProbe(ovnTunnelUp.await(), hasDirectPingEndpoint(config))) {
+        if (needsOvnDirectProbe(MmkvManager.decodeOvnTunnelUp(), hasDirectPingEndpoint(config))) {
             val url = config.server.orEmpty()
             val port = config.serverPort.orEmpty().toIntOrNull() ?: return retFailure
             val tcpTime = ovnDirectMeasure(url, port)
@@ -245,7 +231,7 @@ class RealPingWorkerService(
         if (config.configType == EConfigType.OPENVPN) {
             val url = config.server.orEmpty()
             val port = config.serverPort.orEmpty().toIntOrNull() ?: return retFailure
-            return if (needsOvnDirectProbe(ovnTunnelUp.await(), hasDirectPingEndpoint(config))) {
+            return if (needsOvnDirectProbe(MmkvManager.decodeOvnTunnelUp(), hasDirectPingEndpoint(config))) {
                 ovnDirectMeasure(url, port)
             } else {
                 SpeedtestManager.socketConnectTime(url, port, 1000)

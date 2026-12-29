@@ -83,9 +83,6 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
                     val request = intent.getSerializableExtra("content") as? OvnDirectRequest
                     if (request != null) measureOvnDirect(request.host, request.port, request.requestId)
                 }
-                AppConfig.MSG_OVN_IS_RUNNING -> {
-                    if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
-                }
                 AppConfig.MSG_MEASURE_DELAY -> {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
                     measureOvnDelay(intent.getStringExtra("content").orEmpty())
@@ -190,6 +187,7 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
             if (startedSuccess.compareAndSet(false, true)) {
                 // PattNG: as a native core does, the first completed connection tells the screen it started, so it
                 // runs the delay test that shows this server (the exit) and its delay in the two bars.
+                MmkvManager.encodeOvnTunnelUp(true)
                 MessageHelper.sendMsg2UI(this, AppConfig.MSG_STATE_START_SUCCESS, "")
                 showOvnNotification()
             }
@@ -310,6 +308,7 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
         stopping.set(true)
         running.set(false)
         startedSuccess.set(false)
+        MmkvManager.encodeOvnTunnelUp(false)
         tunnel?.stop()
         tunnel = null
         tun?.let {
@@ -327,6 +326,7 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
         if (!stopping.compareAndSet(false, true)) return
         running.set(false)
         startedSuccess.set(false)
+        MmkvManager.encodeOvnTunnelUp(false)
         tunnel?.stop()
         tunnel = null
         tun?.let {

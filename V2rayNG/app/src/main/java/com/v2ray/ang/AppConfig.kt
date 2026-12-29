@@ -301,8 +301,6 @@ object AppConfig {
     const val MSG_OVN_MEASURE_DIRECT = 98
     /** PattNG: the direct probe's delay in a [com.v2ray.ang.dto.ConnectionTestResult] (service -> caller). */
     const val MSG_OVN_MEASURE_DIRECT_RESULT = 99
-    /** PattNG: an ordered "is the OVN tunnel up" handshake; a running CoreOvnService answers RESULT_OK (tasks -> service). */
-    const val MSG_OVN_IS_RUNNING = 100
 
     /** Notification channel IDs and names. */
     // Use a new ID because Android does not let an app raise an existing channel's importance.
