@@ -31,7 +31,6 @@ object NotificationManager {
     private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
     private const val NOTIFICATION_PENDING_INTENT_RESTART_V2RAY = 2
     private const val NOTIFICATION_ICON_THRESHOLD = 3000
-    private const val QUERY_INTERVAL_MS = 3000L
 
     private var lastQueryTime = 0L
     private var mBuilder: NotificationCompat.Builder? = null
@@ -39,6 +38,9 @@ object NotificationManager {
     private var mNotificationManager: NotificationManager? = null
     private var statusLine: String? = null
     private var lastContentText: String? = null
+    /** PattNG: the last banner actually posted, to skip IPC that only redraws what is on screen. */
+    private var lastDisplayedContent: String? = null
+    private var lastDisplayedIcon = 0
     /** PattNG: the OpenVPN tunnel service, when it is the running connection, see [attachOvnService]. */
     @Volatile
     private var ovnService: CoreOvnService? = null
@@ -63,6 +65,7 @@ object NotificationManager {
         val content = composeContentText()
         builder.setStyle(NotificationCompat.BigTextStyle().bigText(content))
         builder.setContentText(content)
+        lastDisplayedContent = content
         getNotificationManager()?.notify(NOTIFICATION_ID, builder.build())
     }
 
@@ -82,9 +85,13 @@ object NotificationManager {
         var lastZeroSpeed = false
 
         speedNotificationJob = CoroutineScope(Dispatchers.IO).launch {
+            var consecutiveZeroPolls = 0
             while (isActive) {
                 lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed)
-                delay(QUERY_INTERVAL_MS)
+                // PattNG: once the connection has been idle for a few rounds this banner is not changing; poll for
+                // new traffic far less often, and spring back to the active interval the moment any traffic returns.
+                consecutiveZeroPolls = if (lastZeroSpeed) consecutiveZeroPolls + 1 else 0
+                delay(SpeedDisplayPolicy.nextPollDelayMs(consecutiveZeroPolls))
             }
         }
     }
@@ -99,6 +106,8 @@ object NotificationManager {
         // Reset last query time to avoid querying stats too soon after showing the notification
         lastQueryTime = System.currentTimeMillis()
         lastContentText = null
+        lastDisplayedContent = null
+        lastDisplayedIcon = 0
 
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
@@ -168,6 +177,8 @@ object NotificationManager {
         mBuilder = null
         statusLine = null
         lastContentText = null
+        lastDisplayedContent = null
+        lastDisplayedIcon = 0
         mNotificationManager = null
     }
 
@@ -214,15 +225,21 @@ object NotificationManager {
     private fun updateNotification(contentText: String?, proxyTraffic: Long, directTraffic: Long) {
         // Taken once: the speed job runs on its own thread, and a stop clears the builder meanwhile.
         val builder = mBuilder ?: return
-        if (proxyTraffic < NOTIFICATION_ICON_THRESHOLD && directTraffic < NOTIFICATION_ICON_THRESHOLD) {
-            builder.setSmallIcon(R.drawable.ic_stat_name)
-        } else if (proxyTraffic > directTraffic) {
-            builder.setSmallIcon(R.drawable.ic_stat_proxy)
-        } else {
-            builder.setSmallIcon(R.drawable.ic_stat_direct)
+        val icon = when {
+            proxyTraffic < NOTIFICATION_ICON_THRESHOLD && directTraffic < NOTIFICATION_ICON_THRESHOLD ->
+                R.drawable.ic_stat_name
+            proxyTraffic > directTraffic -> R.drawable.ic_stat_proxy
+            else -> R.drawable.ic_stat_direct
         }
         lastContentText = contentText
         val content = composeContentText()
+        // PattNG: a banner that shows the exact same text and icon posts a full notification to SystemUI and
+        // system_server for nothing. Rebuild only when something the user can see changes, so an active-but-steady
+        // connection holds the battery instead of re-announcing the same numbers every poll.
+        if (!SpeedDisplayPolicy.shouldRefreshBanner(lastDisplayedContent, content, lastDisplayedIcon, icon)) return
+        builder.setSmallIcon(icon)
+        lastDisplayedContent = content
+        lastDisplayedIcon = icon
         builder.setStyle(NotificationCompat.BigTextStyle().bigText(content))
         builder.setContentText(content)
         getNotificationManager()?.notify(NOTIFICATION_ID, builder.build())
@@ -268,7 +285,7 @@ object NotificationManager {
         val sinceLastQueryIn = (queryTime - lastQueryTime)
 
         // If the query interval is too short, skip this round to avoid excessive CPU usage
-        if (sinceLastQueryIn < QUERY_INTERVAL_MS) {
+        if (sinceLastQueryIn < SpeedDisplayPolicy.ACTIVE_INTERVAL_MS) {
             LogUtil.w(AppConfig.TAG, "Query interval too short: ${sinceLastQueryIn}ms, skipping")
             lastQueryTime = queryTime
             return lastZeroSpeed
@@ -347,4 +364,18 @@ object NotificationManager {
     private fun getService(): Service? {
         return ovnService ?: CoreServiceManager.serviceControl?.get()?.getService()
     }
+}
+
+/** PattNG: pure policy of the speed banner's refresh loop — when an idle connection backs off, and when a refresh
+ *  would only redraw what is already on screen. Deterministic; covered by SpeedDisplayPolicyTest. */
+internal object SpeedDisplayPolicy {
+    const val ACTIVE_INTERVAL_MS = 3_000L
+    const val IDLE_POLLS_BEFORE_BACKOFF = 3
+    const val IDLE_INTERVAL_MS = 20_000L
+
+    fun nextPollDelayMs(consecutiveZeroPolls: Int): Long =
+        if (consecutiveZeroPolls >= IDLE_POLLS_BEFORE_BACKOFF) IDLE_INTERVAL_MS else ACTIVE_INTERVAL_MS
+
+    fun shouldRefreshBanner(previousText: String?, nextText: String?, previousIcon: Int, nextIcon: Int): Boolean =
+        previousText != nextText || previousIcon != nextIcon
 }
