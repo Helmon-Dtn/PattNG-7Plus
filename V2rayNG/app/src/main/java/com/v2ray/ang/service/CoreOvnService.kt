@@ -13,7 +13,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
 import android.net.VpnService
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.core.content.ContextCompat
@@ -31,6 +33,7 @@ import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.LogUtil
 import java.io.File
+import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
@@ -414,12 +417,12 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
                 val port = profile.serverPort.orEmpty().toIntOrNull()
                 if (host.isBlank() || port == null) return@thread
                 var delay = -1L
-                var path = "direct(protected)"
+                var path = "direct(network)"
                 var errorStr = ""
-                // 1) Direct / outside the tunnel, the measure the profile's own row shows: a protected socket crosses the
-                // device's own network, as the OpenVPN process's own handshakes do.
+                // 1) Direct / outside the tunnel, the measure the profile's own row shows: a socket bound to the
+                // underlying (non-VPN) network crosses the device's own network, as the OpenVPN process's own do.
                 try {
-                    delay = SpeedtestManager.socketConnectTime(host, port, 2000) { socket -> protect(socket) }
+                    delay = directProbeTime(host, port)
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "StartCore-OVN: measure delay failed", e)
                 }
@@ -477,20 +480,46 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
     }
 
     /**
-     * PattNG: the direct probe behind the group ping of OpenVPN rows while this tunnel is up: a socket protected here
-     * crosses the device's own network instead of riding the tun out at the exit (see [RealPingWorkerService]). Runs on
-     * a thread of its own, so the daemon's main thread never waits on a connect, and reports on the broadcast the
-     * caller's own one-shot receiver listens for, matched by the request id.
+     * PattNG: the direct probe behind the group ping of OpenVPN rows while this tunnel is up: a socket bound to the
+     * underlying network in this process crosses the device's own network instead of riding the tun out at the exit
+     * (see [RealPingWorkerService]). Runs on a thread of its own, so the daemon's main thread never waits on a connect,
+     * and reports on the broadcast the caller's own one-shot receiver listens for, matched by the request id.
      */
     private fun measureOvnDirect(host: String, port: Int, requestId: String) {
         thread(isDaemon = true, name = "ovn-direct-probe") {
-            val delay = SpeedtestManager.socketConnectTime(host, port, 1500) { socket -> protect(socket) }
+            val delay = directProbeTime(host, port)
             // WARN on purpose: LogUtil's default level is "warning", so an INFO line would never reach the log.
-            LogUtil.w(AppConfig.TAG, "PingPath: type=OPENVPN connected=ovn-tunnel path=direct(protected) dest=$host:$port ms=$delay")
+            LogUtil.w(AppConfig.TAG, "PingPath: type=OPENVPN connected=ovn-tunnel path=direct(network) dest=$host:$port ms=$delay")
             MessageHelper.sendMsg2UI(
                 this, AppConfig.MSG_OVN_MEASURE_DIRECT_RESULT,
                 ConnectionTestResult(delayMillis = delay), requestId
             )
+        }
+    }
+
+    /**
+     * PattNG: a direct latency that bypasses the OVN tun at the network level rather than trusting per-socket protect,
+     * which this tunnel does not honour in practice: the probe socket is created through the underlying (non-VPN)
+     * network's socket factory, so the VPN's routes never carry its packets. On a device whose only connectivity is the
+     * tunnel itself there is nothing to bind and it fails.
+     */
+    private fun directProbeTime(host: String, port: Int): Long {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return -1L
+        val network = cm.allNetworks.firstOrNull { net ->
+            val caps = cm.getNetworkCapabilities(net)
+            caps != null
+                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        } ?: return -1L
+        val start = System.currentTimeMillis()
+        return try {
+            network.getSocketFactory().createSocket().use { socket ->
+                socket.connect(InetSocketAddress(host, port), 1500)
+                System.currentTimeMillis() - start
+            }
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "StartCore-OVN: direct probe failed $host:$port", e)
+            -1L
         }
     }
 }

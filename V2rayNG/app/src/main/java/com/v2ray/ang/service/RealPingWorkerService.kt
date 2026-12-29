@@ -167,7 +167,7 @@ class RealPingWorkerService(
             val port = config.serverPort.orEmpty().toIntOrNull() ?: return retFailure
             val tcpTime = ovnDirectMeasure(url, port)
             // WARN on purpose: LogUtil's default level is "warning", so an INFO line would never reach the log.
-            LogUtil.w(AppConfig.TAG, "PingPath: type=${config.configType} connected=ovn-tunnel path=direct(protected) dest=$url:$port ms=$tcpTime")
+            LogUtil.w(AppConfig.TAG, "PingPath: type=${config.configType} connected=ovn-tunnel path=direct(network) dest=$url:$port ms=$tcpTime")
             return tcpTime
         }
         // PattNG: an OpenVPN profile has no native core; measure its endpoint directly.
