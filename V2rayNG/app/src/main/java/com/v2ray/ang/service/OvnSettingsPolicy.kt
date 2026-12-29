@@ -18,12 +18,14 @@ internal object OvnSettingsPolicy {
     const val TOKEN_DOMESTIC_DNS = "domestic_dns"
     const val TOKEN_ROUTING_RULESET = "routing_ruleset"
     const val TOKEN_BYPASS_LAN = "bypass_lan"
+    const val TOKEN_RUN_MODE = "run_mode"
 
     /**
      * Tokens of the app-global settings that are on but have no effect on an OpenVPN tunnel.
      *
      * [bypassLanIgnored] is bypass-LAN enabled at a moment a covering route was pushed, where it can no longer keep
-     * the private ranges direct; the caller tells whether that moment is now.
+     * the private ranges direct; the caller tells whether that moment is now. [runModeNotVpn] is the run-mode setting
+     * set to proxy/root, which an OpenVPN tunnel always runs as a VPN through.
      */
     fun inactiveOnOvn(
         sniffing: Boolean,
@@ -37,6 +39,7 @@ internal object OvnSettingsPolicy {
         domesticDnsSet: Boolean,
         routingRulesetSet: Boolean,
         bypassLanIgnored: Boolean,
+        runModeNotVpn: Boolean,
     ): List<String> {
         val on = mutableListOf<String>()
         if (sniffing) on += TOKEN_SNIFFING
@@ -50,6 +53,7 @@ internal object OvnSettingsPolicy {
         if (domesticDnsSet) on += TOKEN_DOMESTIC_DNS
         if (routingRulesetSet) on += TOKEN_ROUTING_RULESET
         if (bypassLanIgnored) on += TOKEN_BYPASS_LAN
+        if (runModeNotVpn) on += TOKEN_RUN_MODE
         return on
     }
 

@@ -13,7 +13,7 @@ class OvnSettingsPolicyTest {
                 sniffing = false, routeOnly = false, fakeDns = false, localDns = false,
                 appendHttpProxy = false, proxySharing = false,
                 domainStrategySet = false, remoteDnsSet = false, domesticDnsSet = false,
-                routingRulesetSet = false, bypassLanIgnored = false,
+                routingRulesetSet = false, bypassLanIgnored = false, runModeNotVpn = false,
             ).isEmpty()
         )
     }
@@ -24,7 +24,7 @@ class OvnSettingsPolicyTest {
             sniffing = true, routeOnly = true, fakeDns = true, localDns = true,
             appendHttpProxy = true, proxySharing = true,
             domainStrategySet = true, remoteDnsSet = true, domesticDnsSet = true,
-            routingRulesetSet = true, bypassLanIgnored = true,
+            routingRulesetSet = true, bypassLanIgnored = true, runModeNotVpn = true,
         )
         assertEquals(
             listOf(
@@ -39,6 +39,7 @@ class OvnSettingsPolicyTest {
                 OvnSettingsPolicy.TOKEN_DOMESTIC_DNS,
                 OvnSettingsPolicy.TOKEN_ROUTING_RULESET,
                 OvnSettingsPolicy.TOKEN_BYPASS_LAN,
+                OvnSettingsPolicy.TOKEN_RUN_MODE,
             ),
             tokens,
         )
@@ -52,7 +53,7 @@ class OvnSettingsPolicyTest {
                 sniffing = false, routeOnly = false, fakeDns = false, localDns = false,
                 appendHttpProxy = false, proxySharing = false,
                 domainStrategySet = false, remoteDnsSet = false, domesticDnsSet = false,
-                routingRulesetSet = false, bypassLanIgnored = true,
+                routingRulesetSet = false, bypassLanIgnored = true, runModeNotVpn = false,
             ),
         )
         assertTrue(
@@ -60,8 +61,17 @@ class OvnSettingsPolicyTest {
                 sniffing = false, routeOnly = false, fakeDns = false, localDns = false,
                 appendHttpProxy = false, proxySharing = false,
                 domainStrategySet = false, remoteDnsSet = false, domesticDnsSet = false,
-                routingRulesetSet = false, bypassLanIgnored = false,
+                routingRulesetSet = false, bypassLanIgnored = false, runModeNotVpn = false,
             ).isEmpty()
+        )
+        assertEquals(
+            listOf(OvnSettingsPolicy.TOKEN_RUN_MODE),
+            OvnSettingsPolicy.inactiveOnOvn(
+                sniffing = false, routeOnly = false, fakeDns = false, localDns = false,
+                appendHttpProxy = false, proxySharing = false,
+                domainStrategySet = false, remoteDnsSet = false, domesticDnsSet = false,
+                routingRulesetSet = false, bypassLanIgnored = false, runModeNotVpn = true,
+            ),
         )
     }
 

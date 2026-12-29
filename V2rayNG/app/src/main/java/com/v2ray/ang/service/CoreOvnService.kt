@@ -226,7 +226,9 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
                 builder.addDnsServer("1.1.1.1")
             }
             // PattNG: the OpenVPN tunnel's tun honors the same per-app proxy routing as every other tun this app
-            // opens; without it, bypassing an application has no effect while an OpenVPN profile is connected.
+            // opens. Unlike the Xray VPN tun, this app's own package stays on the tun when per-app proxy is off: its
+            // own request to the app's IP API must ride the tunnel out at the exit for the connected check, and the
+            // OpenVPN process's own sockets are protected individually, so nothing of the tunnel needs the bypass.
             builder.applyVpnPerAppProxyFromSettings()
             tun = builder.establish()
             LogUtil.i(AppConfig.TAG, "StartCore-OVN: tun established local=$local")
@@ -276,6 +278,7 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
             domesticDnsSet = !MmkvManager.decodeSettingsString(AppConfig.PREF_DOMESTIC_DNS).isNullOrBlank(),
             routingRulesetSet = !MmkvManager.decodeSettingsString(AppConfig.PREF_ROUTING_RULESET).isNullOrBlank(),
             bypassLanIgnored = SettingsManager.routingRulesetsBypassLan() && lastCoversAll,
+            runModeNotVpn = !SettingsManager.isVpnMode(),
         )
         if (tokens.isEmpty()) return null
         val labels = tokens.joinToString(", ") { ovnInactiveLabel(it) }
@@ -295,6 +298,8 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
             OvnSettingsPolicy.TOKEN_DOMESTIC_DNS -> getString(R.string.title_pref_domestic_dns)
             OvnSettingsPolicy.TOKEN_ROUTING_RULESET -> getString(R.string.routing_settings_title)
             OvnSettingsPolicy.TOKEN_BYPASS_LAN -> getString(R.string.title_pref_vpn_bypass_lan)
+            OvnSettingsPolicy.TOKEN_RUN_MODE ->
+                resources.getStringArray(R.array.mode_entries).getOrNull(1) ?: "Mode"
             else -> token
         }
 
