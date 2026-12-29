@@ -175,6 +175,9 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
                 builder.addDnsServer("8.8.8.8")
                 builder.addDnsServer("1.1.1.1")
             }
+            // PattNG: the OpenVPN tunnel's tun honors the same per-app proxy routing as every other tun this app
+            // opens; without it, bypassing an application has no effect while an OpenVPN profile is connected.
+            builder.applyVpnPerAppProxyFromSettings()
             tun = builder.establish()
             LogUtil.i(AppConfig.TAG, "StartCore-OVN: tun established local=$local")
             tun

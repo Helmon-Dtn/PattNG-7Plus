@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Network
 import android.net.ProxyInfo
 import android.net.VpnService
@@ -194,7 +193,8 @@ class CoreVpnService : VpnService(), ServiceControl {
             configureNetworkSettings(builder, ipv6)
 
             // Configure app-specific settings (session name and per-app proxy)
-            configurePerAppProxy(builder)
+            // PattNG: the per-app routing is shared with the OpenVPN tunnel's tun, see VpnPerAppProxy.kt.
+            builder.applyVpnPerAppProxyFromSettings()
 
             // Close the old interface since the parameters have been changed
             try {
@@ -227,7 +227,7 @@ class CoreVpnService : VpnService(), ServiceControl {
     private fun establishWithoutIpv6(): ParcelFileDescriptor {
         val builder = Builder()
         configureNetworkSettings(builder, ipv6 = false)
-        configurePerAppProxy(builder)
+        builder.applyVpnPerAppProxyFromSettings()
         configurePlatformFeatures(builder)
         return builder.establish()!!
     }
@@ -289,51 +289,6 @@ class CoreVpnService : VpnService(), ServiceControl {
             if (SettingsManager.isAppendingHttpProxy()) {
                 // setHttpProxy exists since API 29 as well.
                 builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOOPBACK, SettingsManager.getHttpPort()))
-            }
-        }
-    }
-
-    /**
-     * Configures per-app proxy rules for the VPN builder.
-     *
-     * - If per-app proxy is not enabled, disallow the VPN service's own package.
-     * - If no apps are selected, disallow the VPN service's own package.
-     * - If bypass mode is enabled, disallow all selected apps (including self).
-     * - If proxy mode is enabled, only allow the selected apps (excluding self).
-     *
-     * @param builder The VPN Builder to configure.
-     */
-    private fun configurePerAppProxy(builder: Builder) {
-        val selfPackageName = BuildConfig.APPLICATION_ID
-
-        // If per-app proxy is not enabled, disallow the VPN service's own package and return
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY) == false) {
-            builder.addDisallowedApplication(selfPackageName)
-            return
-        }
-
-        // If no apps are selected, disallow the VPN service's own package and return
-        val apps = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_PER_APP_PROXY_SET)
-        if (apps.isNullOrEmpty()) {
-            builder.addDisallowedApplication(selfPackageName)
-            return
-        }
-
-        val bypassApps = MmkvManager.decodeSettingsBool(AppConfig.PREF_BYPASS_APPS)
-        // Handle the VPN service's own package according to the mode
-        if (bypassApps) apps.add(selfPackageName) else apps.remove(selfPackageName)
-
-        apps.forEach {
-            try {
-                if (bypassApps) {
-                    // In bypass mode, disallow the selected apps
-                    builder.addDisallowedApplication(it)
-                } else {
-                    // In proxy mode, only allow the selected apps
-                    builder.addAllowedApplication(it)
-                }
-            } catch (e: PackageManager.NameNotFoundException) {
-                LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to configure app", e)
             }
         }
     }
