@@ -78,6 +78,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
+import com.v2ray.ang.fmt.OvnFmt
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
@@ -594,7 +595,7 @@ class OvnActivity : BaseComponentActivity() {
     private fun writeExportOvn(uri: Uri) {
         val guid = pendingExportGuid
         pendingExportGuid = null
-        val raw = MmkvManager.decodeServerRaw(guid ?: return)
+        val raw = MmkvManager.decodeServerRaw(guid ?: return)?.let { OvnFmt.withoutCredentials(it) }
         if (raw == null) {
             toastError(R.string.toast_failure)
             return

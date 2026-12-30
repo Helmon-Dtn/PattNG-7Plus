@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,6 +62,7 @@ import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
+import com.v2ray.ang.fmt.OvnFmt
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.MmkvManager
@@ -264,7 +266,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun writeExportOvn(uri: Uri) {
         val guid = pendingExportGuid ?: return
         pendingExportGuid = null
-        val raw = MmkvManager.decodeServerRaw(guid) ?: run {
+        val raw = MmkvManager.decodeServerRaw(guid)?.let { OvnFmt.withoutCredentials(it) } ?: run {
             toastError(R.string.toast_failure)
             return
         }
@@ -561,6 +563,7 @@ internal fun OvnCredentialPromptDialog(
     var rememberPw by remember(retry) { mutableStateOf(true) }
     var showLoader by remember { mutableStateOf(false) }
     val filled = username.isNotBlank() && password.isNotBlank()
+    val context = LocalContext.current
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -632,6 +635,29 @@ internal fun OvnCredentialPromptDialog(
                     )
                     TextButton(onClick = { showLoader = true }) {
                         Text(stringResource(R.string.acc_load_account))
+                    }
+                }
+                // PattNG: also keep the pair in the Account manager library, so other configs can load it.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Spacer(Modifier.weight(1f))
+                    TextButton(
+                        onClick = {
+                            val name = username.trim()
+                            if (name.isNotEmpty()) {
+                                val kept = MmkvManager.getSavedAccounts()
+                                    .filterNot { it.name.equals(name, ignoreCase = true) }
+                                MmkvManager.putSavedAccounts(
+                                    kept + SavedAccount(name = name, username = name, password = password)
+                                )
+                                context.toastSuccess(R.string.toast_success)
+                            }
+                        },
+                        enabled = username.isNotBlank(),
+                    ) {
+                        Text(stringResource(R.string.acc_save_account))
                     }
                 }
                 Button(

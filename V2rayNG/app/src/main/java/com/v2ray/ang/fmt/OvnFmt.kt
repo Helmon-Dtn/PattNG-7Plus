@@ -117,5 +117,25 @@ object OvnFmt {
         return !ca && !cert && !key
     }
 
+    /**
+     * PattNG: the configuration [config] without credential material, for export. Proxy lines keep only their
+     * transport part (`http-proxy host port`, `socks-proxy host port`) and the login directives keep no argument, so
+     * no username, password or credential-file path is ever written into a shared `.ovpn`; everything else is kept
+     * verbatim.
+     */
+    fun withoutCredentials(config: String): String = buildString {
+        for (line in config.lineSequence()) {
+            val trimmed = line.trim()
+            val tokens = trimmed.split(WHITESPACE)
+            val directive = tokens.firstOrNull()?.lowercase()
+            val replacement = when (directive) {
+                "http-proxy", "socks-proxy" -> tokens.take(3).joinToString(" ")
+                "auth-user-pass", "http-proxy-user-pass" -> tokens.take(1).joinToString(" ")
+                else -> null
+            }
+            appendLine(replacement ?: line)
+        }
+    }.trimEnd('\n')
+
     private val WHITESPACE = Regex("\\s+")
 }

@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,30 +78,44 @@ fun MainInfoStrip(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (testResult != null) {
+                // PattNG: the exit's address, city and country stay hidden by default (only a masked address is
+                // shown); a tap reveals them, another tap hides them again, for screenshots and shoulder surfers.
+                var revealed by rememberSaveable(testResult.ipAddress) { mutableStateOf(false) }
                 // Two lines for good: the place on top, the address alone below.
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .clickable { revealed = !revealed }
                         .padding(vertical = 6.dp)
                 ) {
-                    Text(
-                        text = listOf(testResult.countryName, testResult.city)
-                            .filterNot { part -> part.isNullOrBlank() }
-                            .joinToString(" · ")
-                            .ifEmpty { testResult.country.orEmpty() }
-                            .ifEmpty { stringResource(R.string.value_unknown) },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "IP : ${testResult.ipAddress}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (revealed) {
+                        Text(
+                            text = listOf(testResult.countryName, testResult.city)
+                                .filterNot { part -> part.isNullOrBlank() }
+                                .joinToString(" · ")
+                                .ifEmpty { testResult.country.orEmpty() }
+                                .ifEmpty { stringResource(R.string.value_unknown) },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "IP : ${testResult.ipAddress}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        Text(
+                            text = "IP : ${maskIpAddress(testResult.ipAddress.orEmpty())}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             } else {
                 Text(
@@ -132,6 +151,20 @@ fun MainInfoStrip(
                 )
             }
         }
+    }
+}
+
+/**
+ * PattNG: the masked form of an exit address shown until the user taps it. IPv4 keeps its first octet
+ * ("108.***.***.***"); IPv6 keeps its first group only.
+ */
+internal fun maskIpAddress(ip: String): String {
+    val value = ip.trim()
+    if (value.isEmpty()) return value
+    return if (value.contains(':')) {
+        "${value.substringBefore(':')}:****:****:****"
+    } else {
+        "${value.substringBefore('.')}.***.***.***"
     }
 }
 

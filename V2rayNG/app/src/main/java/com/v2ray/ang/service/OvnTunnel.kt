@@ -65,6 +65,8 @@ internal class OvnTunnel(
     private val configFile: File,
     private val credFile: File?,
     private val callbacks: OvnTunnelCallbacks,
+    /** PattNG: extra command-line options of the OpenVPN settings page, after `--config`, so they win over the file. */
+    private val extraArgs: List<String> = emptyList(),
 ) : Runnable {
     /**
      * PattNG: a stable token for this tunnel, so its owner can tell which one ended, see
@@ -157,6 +159,7 @@ internal class OvnTunnel(
                 File(binDir, "openvpn").absolutePath,
                 "--config", configFile.absolutePath,
             ).apply {
+                command().addAll(extraArgs)
                 if (credFile != null) {
                     command().add("--auth-user-pass")
                     command().add(credFile.absolutePath)

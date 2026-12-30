@@ -346,7 +346,15 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
             val configFile = File(dir, "profile.ovpn")
             writeOvnFile(configFile, ovnProxyDirective(profile)?.let { "$raw\n$it\n" } ?: raw)
             val credFile = credFileFor(profile)
-            val t = OvnTunnel(File(cacheDir, "ovn_mgmt.sock"), binDir, configFile, credFile, this)
+            val t = OvnTunnel(
+                File(cacheDir, "ovn_mgmt.sock"), binDir, configFile, credFile, this,
+                OvnSettingsPolicy.tunnelArgs(
+                    protocol = MmkvManager.decodeSettingsString(AppConfig.PREF_OVN_PROTOCOL) ?: "adaptive",
+                    connectTimeout = MmkvManager.decodeSettingsString(AppConfig.PREF_OVN_CONNECT_TIMEOUT) ?: "60",
+                    tls13 = MmkvManager.decodeSettingsBool(AppConfig.PREF_OVN_TLS13, false),
+                    seamless = MmkvManager.decodeSettingsBool(AppConfig.PREF_OVN_SEAMLESS, false),
+                ),
+            )
             tunnel = t
             // PattNG: as an Aether core's warm-up does, tell the screen the service runs first, then that it is
             // connecting: the screen shows the connecting state only while it sees a running service.

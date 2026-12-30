@@ -106,4 +106,27 @@ class OvnFmtTest {
         assertFalse(OvnFmt.authUserPass("client\n# auth-user-pass creds.txt\nremote 1.2.3.4 1194\n"))
         assertFalse(OvnFmt.authUserPass("client\ndev tun\nremote 1.2.3.4 1194\n"))
     }
+
+    @Test
+    fun `withoutCredentials drops proxy and login credentials but keeps the config`() {
+        val config = """
+            client
+            remote 1.2.3.4 1194
+            http-proxy proxy.example 8080 alice s3cret
+            socks-proxy socks.example 1080 alice s3cret
+            auth-user-pass /data/creds.txt
+            <ca>
+            CERT
+            </ca>
+        """.trimIndent()
+        val cleaned = OvnFmt.withoutCredentials(config)
+        assertFalse(cleaned.contains("s3cret"))
+        assertFalse(cleaned.contains("alice"))
+        assertFalse(cleaned.contains("/data/creds.txt"))
+        assertTrue(cleaned.contains("http-proxy proxy.example 8080"))
+        assertTrue(cleaned.contains("socks-proxy socks.example 1080"))
+        assertTrue(cleaned.contains("auth-user-pass"))
+        assertTrue(cleaned.contains("remote 1.2.3.4 1194"))
+        assertTrue(cleaned.contains("CERT"))
+    }
 }
