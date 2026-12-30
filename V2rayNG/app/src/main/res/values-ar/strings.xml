@@ -918,4 +918,16 @@
     <string name="ovn_inactive_status">غير مفعّلة على OpenVPN: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">لا يوجد تكوين OpenVPN بعد. اضغط + لاستيراد ملف .ovpn.</string>
+    <string name="ovn_empty_proxies">لا يوجد بروكسي محفوظ بعد. أضف واحداً لاستخدامه في إعدادات OpenVPN.</string>
+    <string name="ovn_load_proxy">تحميل بروكسي</string>
+    <string name="ovn_proxy_name">اسم البروكسي</string>
+    <string name="ovn_title_accounts">الحسابات المحفوظة</string>
+    <string name="ovn_manage_proxies">مدير البروكسيات</string>
+    <string name="ovn_title_select_proxy">اختر بروكسياً</string>
+    <string name="ovn_add_account">إضافة حساب</string>
+    <string name="ovn_add_proxy">إضافة بروكسي</string>
+    <string name="ovn_manage_accounts">مدير الحسابات</string>
+    <string name="ovn_empty_accounts">لا يوجد حساب محفوظ بعد. أضف واحداً لاستخدامه عند طلب إعداد تسجيل الدخول.</string>
+    <string name="ovn_no_saved_proxies">لا توجد بروكسيات محفوظة بعد</string>
+    <string name="ovn_title_proxies">بروكسيات جاهزة</string>
 </resources>

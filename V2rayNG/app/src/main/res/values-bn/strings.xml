@@ -910,4 +910,16 @@
     <string name="ovn_inactive_status">OpenVPN-এ নিষ্ক্রিয়: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">এখনও কোনো OpenVPN কনফিগ নেই। .ovpn ফাইল আমদানি করতে + চাপুন।</string>
+    <string name="ovn_empty_proxies">এখনও কোনো প্রক্সি নেই। OpenVPN কনফিগে ব্যবহার করতে একটি যোগ করুন।</string>
+    <string name="ovn_load_proxy">প্রক্সি লোড করুন</string>
+    <string name="ovn_proxy_name">প্রক্সির নাম</string>
+    <string name="ovn_title_accounts">সংরক্ষিত অ্যাকাউন্ট</string>
+    <string name="ovn_manage_proxies">প্রক্সি ব্যবস্থাপক</string>
+    <string name="ovn_title_select_proxy">একটি প্রক্সি বাছুন</string>
+    <string name="ovn_add_account">অ্যাকাউন্ট যোগ করুন</string>
+    <string name="ovn_add_proxy">প্রক্সি যোগ করুন</string>
+    <string name="ovn_manage_accounts">অ্যাকাউন্ট ব্যবস্থাপক</string>
+    <string name="ovn_empty_accounts">এখনও কোনো অ্যাকাউন্ট নেই। কনফিগ লগইন চাইলে ব্যবহার করতে একটি যোগ করুন।</string>
+    <string name="ovn_no_saved_proxies">এখনও সংরক্ষিত প্রক্সি নেই</string>
+    <string name="ovn_title_proxies">প্রক্সি প্রিসেট</string>
 </resources>

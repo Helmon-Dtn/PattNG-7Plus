@@ -820,4 +820,16 @@
     <string name="ovn_inactive_status">په OpenVPN کې فعاله نه ده: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">تر لا OpenVPN ترتیب نه دی. د .ovpn فایل د اضافه کولو لپاره + کېکاږئ.</string>
+    <string name="ovn_empty_proxies">تر اوسه پروکسي نشته. د OpenVPN ترتيبونو کې د کارولو لپاره يې يو زيات کړئ.</string>
+    <string name="ovn_load_proxy">پروکسي بار کړئ</string>
+    <string name="ovn_proxy_name">د پروکسي نوم</string>
+    <string name="ovn_title_accounts">ساتل شوي حسابونه</string>
+    <string name="ovn_manage_proxies">د پروکسي مدير</string>
+    <string name="ovn_title_select_proxy">يو پروکسي وټاکئ</string>
+    <string name="ovn_add_account">حساب زيات کړئ</string>
+    <string name="ovn_add_proxy">پروکسي زيات کړئ</string>
+    <string name="ovn_manage_accounts">د حساب مدير</string>
+    <string name="ovn_empty_accounts">تر اوسه حساب نشته. کله چې ترتيب د ننوتلو غوښتنه کوي د کارولو لپاره يې يو زيات کړئ.</string>
+    <string name="ovn_no_saved_proxies">تر اوسه پروکسي نه دی ساتل شوی</string>
+    <string name="ovn_title_proxies">چمتياوی پروکسی</string>
 </resources>

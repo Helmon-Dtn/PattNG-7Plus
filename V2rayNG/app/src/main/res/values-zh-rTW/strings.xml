@@ -908,4 +908,16 @@
     <string name="ovn_inactive_status">在 OpenVPN 中不生效：%1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">尚無 OpenVPN 設定。點擊 + 匯入 .ovpn 檔案。</string>
+    <string name="ovn_empty_proxies">還沒有代理預設。新增一個，以便在 OpenVPN 設定中重複使用。</string>
+    <string name="ovn_load_proxy">載入代理</string>
+    <string name="ovn_proxy_name">代理名稱</string>
+    <string name="ovn_title_accounts">已儲存的帳號</string>
+    <string name="ovn_manage_proxies">代理管理員</string>
+    <string name="ovn_title_select_proxy">選取一個代理</string>
+    <string name="ovn_add_account">新增帳號</string>
+    <string name="ovn_add_proxy">新增代理</string>
+    <string name="ovn_manage_accounts">帳號管理員</string>
+    <string name="ovn_empty_accounts">還沒有儲存的帳號。新增一個，以便設定要求登入時使用。</string>
+    <string name="ovn_no_saved_proxies">還沒有儲存的代理</string>
+    <string name="ovn_title_proxies">代理預設</string>
 </resources>

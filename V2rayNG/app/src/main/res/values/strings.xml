@@ -925,4 +925,16 @@
     <string name="ovn_inactive_status">Inactive on OpenVPN: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">No OpenVPN config yet. Tap + to import a .ovpn file.</string>
+    <string name="ovn_empty_proxies">No proxy preset yet. Add one to reuse it in OpenVPN configs.</string>
+    <string name="ovn_load_proxy">Load proxy</string>
+    <string name="ovn_proxy_name">Proxy name</string>
+    <string name="ovn_title_accounts">Saved accounts</string>
+    <string name="ovn_manage_proxies">Proxies manager</string>
+    <string name="ovn_title_select_proxy">Select a proxy</string>
+    <string name="ovn_add_account">Add account</string>
+    <string name="ovn_add_proxy">Add proxy</string>
+    <string name="ovn_manage_accounts">Accounts manager</string>
+    <string name="ovn_empty_accounts">No saved account yet. Add one to reuse it when a config asks for a login.</string>
+    <string name="ovn_no_saved_proxies">No saved proxies yet</string>
+    <string name="ovn_title_proxies">Proxy presets</string>
 </resources>

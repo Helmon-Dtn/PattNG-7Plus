@@ -909,4 +909,16 @@
     <string name="ovn_inactive_status">Inativo no OpenVPN: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">Ainda não há nenhuma configuração OpenVPN. Toque em + para importar um ficheiro .ovpn.</string>
+    <string name="ovn_empty_proxies">Ainda não há predefinição de proxy. Adicione uma para reutilizar nas configurações OpenVPN.</string>
+    <string name="ovn_load_proxy">Carregar proxy</string>
+    <string name="ovn_proxy_name">Nome do proxy</string>
+    <string name="ovn_title_accounts">Contas guardadas</string>
+    <string name="ovn_manage_proxies">Gestor de proxies</string>
+    <string name="ovn_title_select_proxy">Selecionar um proxy</string>
+    <string name="ovn_add_account">Adicionar conta</string>
+    <string name="ovn_add_proxy">Adicionar proxy</string>
+    <string name="ovn_manage_accounts">Gestor de contas</string>
+    <string name="ovn_empty_accounts">Ainda não há conta guardada. Adicione uma para reutilizar quando uma configuração pedir o início de sessão.</string>
+    <string name="ovn_no_saved_proxies">Ainda não há proxies guardadas</string>
+    <string name="ovn_title_proxies">Predefinições de proxy</string>
 </resources>

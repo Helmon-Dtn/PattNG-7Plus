@@ -27,6 +27,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.dto.entities.SavedAccount
+import com.v2ray.ang.dto.entities.SavedProxy
 import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
@@ -79,6 +80,16 @@ object MmkvManager {
     /** PattNG: stores the saved accounts [accounts] whole, see [getSavedAccounts]. */
     fun putSavedAccounts(accounts: List<SavedAccount>): Boolean =
         encodeSettings(AppConfig.PREF_SAVED_ACCOUNTS, JsonUtil.toJson(accounts))
+
+    /** PattNG: the saved OpenVPN proxy presets, in their order, as they were stored; none when nothing was stored. */
+    fun getSavedProxies(): List<SavedProxy> =
+        decodeSettingsString(AppConfig.PREF_SAVED_PROXIES)
+            ?.let { JsonUtil.fromJsonSafe(it, object : TypeToken<List<SavedProxy>>() {}.type) }
+            ?: emptyList()
+
+    /** PattNG: stores the saved proxy presets [proxies] whole, see [getSavedProxies]. */
+    fun putSavedProxies(proxies: List<SavedProxy>): Boolean =
+        encodeSettings(AppConfig.PREF_SAVED_PROXIES, JsonUtil.toJson(proxies))
 
     //region private
 

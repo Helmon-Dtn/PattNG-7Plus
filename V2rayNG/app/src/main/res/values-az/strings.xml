@@ -912,4 +912,16 @@
     <string name="ovn_inactive_status">OpenVPN-də aktiv deyil: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">Hələ OpenVPN konfiqurasiyası yoxdur. .ovpn faylını idxal etmək üçün + işarəsinə toxunun.</string>
+    <string name="ovn_empty_proxies">Hələ proksi yoxdur. OpenVPN konfiqlərində istifadə etmək üçün birini əlavə edin.</string>
+    <string name="ovn_load_proxy">Proksini yüklə</string>
+    <string name="ovn_proxy_name">Proksinin adı</string>
+    <string name="ovn_title_accounts">Saxlanılmış hesablar</string>
+    <string name="ovn_manage_proxies">Proksi idarəsi</string>
+    <string name="ovn_title_select_proxy">Proksi seçin</string>
+    <string name="ovn_add_account">Hesab əlavə et</string>
+    <string name="ovn_add_proxy">Proksi əlavə et</string>
+    <string name="ovn_manage_accounts">Hesab idarəsi</string>
+    <string name="ovn_empty_accounts">Hələ hesab yoxdur. Konfiq giriş istəyəndə istifadə etmək üçün birini əlavə edin.</string>
+    <string name="ovn_no_saved_proxies">Hələ saxlanılmış proksi yoxdur</string>
+    <string name="ovn_title_proxies">Hazır proksilər</string>
 </resources>

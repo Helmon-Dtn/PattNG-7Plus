@@ -914,4 +914,16 @@
     <string name="ovn_inactive_status">Неактивно в OpenVPN: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">Конфигураций OpenVPN пока нет. Нажмите +, чтобы импортировать файл .ovpn.</string>
+    <string name="ovn_empty_proxies">Готовых прокси пока нет. Добавьте один, чтобы использовать его в конфигурациях OpenVPN.</string>
+    <string name="ovn_load_proxy">Загрузить прокси</string>
+    <string name="ovn_proxy_name">Имя прокси</string>
+    <string name="ovn_title_accounts">Сохранённые аккаунты</string>
+    <string name="ovn_manage_proxies">Менеджер прокси</string>
+    <string name="ovn_title_select_proxy">Выберите прокси</string>
+    <string name="ovn_add_account">Добавить аккаунт</string>
+    <string name="ovn_add_proxy">Добавить прокси</string>
+    <string name="ovn_manage_accounts">Менеджер аккаунтов</string>
+    <string name="ovn_empty_accounts">Сохранённых аккаунтов пока нет. Добавьте один, чтобы использовать, когда конфигурация запросит вход.</string>
+    <string name="ovn_no_saved_proxies">Сохранённых прокси пока нет</string>
+    <string name="ovn_title_proxies">Готовые прокси</string>
 </resources>

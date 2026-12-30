@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.SavedAccount
+import com.v2ray.ang.dto.entities.SavedProxy
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastSuccess
@@ -54,6 +55,8 @@ import com.v2ray.ang.fmt.OvnFmt
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.base.EditorLoading
+import com.v2ray.ang.ui.mobile.ProxyFormDialog
+import com.v2ray.ang.ui.mobile.SelectProxyDialog
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.FormDropdownField
 import com.v2ray.ang.ui.mobile.compose.FormTextField
@@ -163,6 +166,10 @@ private fun OvnEditorContent(
     var showSelectDialog by rememberSaveable { mutableStateOf(false) }
     var editingAccount by remember { mutableStateOf<SavedAccount?>(null) }
     var savedAccounts by remember { mutableStateOf(MmkvManager.getSavedAccounts()) }
+    var showProxySelect by remember { mutableStateOf(false) }
+    var editingProxy by remember { mutableStateOf<SavedProxy?>(null) }
+    var showProxyEdit by remember { mutableStateOf(false) }
+    var savedProxies by remember { mutableStateOf(MmkvManager.getSavedProxies()) }
     val context = LocalContext.current
     val copy: (String) -> Unit = { text ->
         if (text.isNotEmpty()) {
@@ -343,6 +350,28 @@ private fun OvnEditorContent(
                     keyboardType = KeyboardType.Password,
                 )
             }
+            // Load a saved proxy preset to fill the fields instead of typing them again; a profile keeps its own copy.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        if (savedProxies.isEmpty()) {
+                            context.toast(R.string.ovn_no_saved_proxies)
+                        } else {
+                            showProxySelect = true
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(painterResource(R.drawable.ic_arrow_downward_24dp), null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.ovn_load_proxy))
+                }
+            }
             SectionHeader(stringResource(R.string.server_lab_ovpn_config))
             // The Locked / Edit toggle for the configuration box, read-only until unlocked.
             Row(
@@ -469,6 +498,49 @@ private fun OvnEditorContent(
                 MmkvManager.putSavedAccounts(savedAccounts)
                 context.toastSuccess(R.string.toast_success)
             },
+        )
+    }
+
+    if (showProxySelect) {
+        SelectProxyDialog(
+            proxies = savedProxies,
+            onDismiss = { showProxySelect = false },
+            onSelect = { proxy ->
+                showProxySelect = false
+                proxyType = proxy.type
+                proxyHost = proxy.host
+                proxyPort = proxy.port
+                proxyUsername = proxy.username
+                proxyPassword = proxy.password
+            },
+            onEdit = { proxy ->
+                showProxySelect = false
+                editingProxy = proxy
+                showProxyEdit = true
+            },
+            onDelete = { proxy ->
+                savedProxies = savedProxies.filterNot { it.name == proxy.name }
+                MmkvManager.putSavedProxies(savedProxies)
+                savedProxies = MmkvManager.getSavedProxies()
+                context.toastSuccess(R.string.toast_success)
+            }
+        )
+    }
+    if (showProxyEdit) {
+        ProxyFormDialog(
+            initial = editingProxy,
+            existingNames = savedProxies.map { it.name }.filter { it != editingProxy?.name },
+            onDismiss = {
+                showProxyEdit = false
+                editingProxy = null
+            },
+            onSave = { saved ->
+                val kept = savedProxies.filterNot { it.name.equals(saved.name, ignoreCase = true) }
+                MmkvManager.putSavedProxies(kept + saved)
+                savedProxies = MmkvManager.getSavedProxies()
+                showProxyEdit = false
+                editingProxy = null
+            }
         )
     }
 }

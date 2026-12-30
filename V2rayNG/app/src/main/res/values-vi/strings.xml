@@ -908,4 +908,16 @@
     <string name="ovn_inactive_status">Không hoạt động trên OpenVPN: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">Chưa có cấu hình OpenVPN. Nhấn + để nhập tệp .ovpn.</string>
+    <string name="ovn_empty_proxies">Chưa có proxy mẫu. Thêm một proxy để dùng lại trong cấu hình OpenVPN.</string>
+    <string name="ovn_load_proxy">Nạp proxy</string>
+    <string name="ovn_proxy_name">Tên proxy</string>
+    <string name="ovn_title_accounts">Tài khoản đã lưu</string>
+    <string name="ovn_manage_proxies">Trình quản lý proxy</string>
+    <string name="ovn_title_select_proxy">Chọn một proxy</string>
+    <string name="ovn_add_account">Thêm tài khoản</string>
+    <string name="ovn_add_proxy">Thêm proxy</string>
+    <string name="ovn_manage_accounts">Trình quản lý tài khoản</string>
+    <string name="ovn_empty_accounts">Chưa có tài khoản đã lưu. Thêm một tài khoản để dùng khi cấu hình yêu cầu đăng nhập.</string>
+    <string name="ovn_no_saved_proxies">Chưa có proxy đã lưu</string>
+    <string name="ovn_title_proxies">Proxy mẫu</string>
 </resources>

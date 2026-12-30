@@ -910,4 +910,16 @@
     <string name="ovn_inactive_status">روی OpenVPN فعال نی: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">هنوز هیچ کانفیگ OpenVPN نهاده. برای اینکه فایل .ovpn اضافه بوکند روی + بزنین.</string>
+    <string name="ovn_empty_proxies">هنوز هیچ پروکسی نهاده. اوکه بخای تو کانفیگهای OpenVPN وشه کار بوکنت یه دونه اضافه بوکون.</string>
+    <string name="ovn_load_proxy">لود بوکون پروکسی</string>
+    <string name="ovn_proxy_name">نوم پروکسی</string>
+    <string name="ovn_title_accounts">حسابهای پونده</string>
+    <string name="ovn_manage_proxies">مدیریت پروکسیها</string>
+    <string name="ovn_title_select_proxy">یه پروکسی انتخاب بوکون</string>
+    <string name="ovn_add_account">اضافه بوکون حساب</string>
+    <string name="ovn_add_proxy">اضافه بوکون پروکسی</string>
+    <string name="ovn_manage_accounts">مدیریت حسابها</string>
+    <string name="ovn_empty_accounts">هنوز هیچ حساب پونده نهاده. اوکه کانفیگ ای ورود خواست ای دونه اضافه بوکون.</string>
+    <string name="ovn_no_saved_proxies">هنوز هیچ پروکسی پونده نهاده</string>
+    <string name="ovn_title_proxies">پروکسیهای آماده</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.mobile
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -29,7 +30,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -136,6 +139,10 @@ class OvnActivity : BaseComponentActivity() {
             if (restartService || selectedSaved) LauncherManager.restartService(this)
         }
 
+    /** Launcher of the OpenVPN managers; nothing to consume on return, the list re-reads by its own revision. */
+    private val managerLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+
     private var pendingOvnUris: List<Uri> = emptyList()
 
     private val storagePermissionLauncher =
@@ -188,6 +195,8 @@ class OvnActivity : BaseComponentActivity() {
                         isLoading = isLoading,
                         onBackClick = close,
                         onImportOvn = ::importOvn,
+                        onManageProxies = { openManager(OvnProxiesActivity::class.java) },
+                        onManageAccounts = { openManager(OvnAccountsActivity::class.java) },
                         onMoreMenuAction = { action ->
                             handleOvnMenuAction(action) { confirmDeleteAll = true }
                         },
@@ -293,6 +302,10 @@ class OvnActivity : BaseComponentActivity() {
     }
 
     // ---------- actions ----------
+
+    private fun openManager(target: Class<out Activity>) {
+        managerLauncher.launch(Intent(this, target))
+    }
 
     private fun onAction(action: MainAction) {
         when (action) {
@@ -555,6 +568,8 @@ private fun OvnTopBar(
     isLoading: Boolean,
     onBackClick: () -> Unit,
     onImportOvn: () -> Unit,
+    onManageProxies: () -> Unit,
+    onManageAccounts: () -> Unit,
     onMoreMenuAction: (MainMoreMenuAction) -> Unit,
 ) {
     var showMore by remember { mutableStateOf(false) }
@@ -563,7 +578,7 @@ private fun OvnTopBar(
         onBackClick = onBackClick,
         isLoading = isLoading,
         actions = {
-            // PattNG: the "+" imports an .ovpn file, the three dots hold the OpenVPN-synced management menu.
+            // PattNG: the "+" imports an .ovpn file, the three dots hold the OpenVPN management and config actions.
             IconButton(onClick = onImportOvn) {
                 Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add))
             }
@@ -575,6 +590,21 @@ private fun OvnTopBar(
                     )
                 }
                 DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ovn_manage_proxies)) },
+                        onClick = {
+                            showMore = false
+                            onManageProxies()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ovn_manage_accounts)) },
+                        onClick = {
+                            showMore = false
+                            onManageAccounts()
+                        }
+                    )
+                    HorizontalDivider()
                     MoreMenuContent { action ->
                         showMore = false
                         onMoreMenuAction(action)
