@@ -932,4 +932,15 @@
     <string name="ovn_title_proxies">بروكسيات جاهزة</string>
     <string name="ovn_export_all">تصدير الإعدادات (.ovpn)</string>
     <string name="ovn_home">العودة إلى الشاشة الرئيسية</string>
+    <string name="ovn_settings_title">إعدادات OpenVPN</string>
+    <string name="ovn_ui_settings">إعدادات الواجهة</string>
+    <string name="ovn_vpn_settings">إعدادات VPN</string>
+    <string name="ovn_settings_protocol">بروتوكول VPN</string>
+    <string name="ovn_settings_protocol_summary">حدد البروتوكول المستخدم للاتصال.</string>
+    <string name="ovn_settings_timeout">مهلة الاتصال</string>
+    <string name="ovn_settings_timeout_summary">كم يجب أن يحاول OpenVPN الاتصال قبل الاستسلام؟</string>
+    <string name="ovn_settings_tls13">فرض TLS 1.3</string>
+    <string name="ovn_settings_tls13_summary">فرض استخدام TLS 1.3 كحد أدنى للتواصل مع الخادم.</string>
+    <string name="ovn_settings_seamless">نفق بدون انقطاع</string>
+    <string name="ovn_settings_seamless_summary">حجب الإنترنت أثناء إيقاف VPN مؤقتاً أو إعادة الاتصال. لإعادة الاتصال الدائمة فعّل إعادة المحاولة باستمرار.</string>
 </resources>

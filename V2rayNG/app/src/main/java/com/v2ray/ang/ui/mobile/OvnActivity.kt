@@ -359,7 +359,7 @@ class OvnActivity : BaseComponentActivity() {
             OvnDest.Proxies -> openActivity(OvnProxiesActivity::class.java)
             OvnDest.Accounts -> openActivity(OvnAccountsActivity::class.java)
             OvnDest.PattNG -> close()
-            OvnDest.Settings -> openActivity(SettingsActivity::class.java)
+            OvnDest.Settings -> openActivity(OvnSettingsActivity::class.java)
             OvnDest.Telegram -> Utils.openUri(this, AppConfig.TG_CHANNEL_URL)
             OvnDest.Logcat -> openActivity(LogcatActivity::class.java)
             OvnDest.CheckUpdate -> openActivity(CheckUpdateActivity::class.java)

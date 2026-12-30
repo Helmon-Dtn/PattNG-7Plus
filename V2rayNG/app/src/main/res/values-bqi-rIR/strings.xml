@@ -924,4 +924,15 @@
     <string name="ovn_title_proxies">پروکسیهای آماده</string>
     <string name="ovn_export_all">خروجی گرفتن کانفیگها (.ovpn)</string>
     <string name="ovn_home">گرتن به سحر اصلی</string>
+    <string name="ovn_settings_title">تنظیمات OpenVPN</string>
+    <string name="ovn_ui_settings">تنظیمات رابط کاربری</string>
+    <string name="ovn_vpn_settings">تنظیمات VPN</string>
+    <string name="ovn_settings_protocol">پروتکل VPN</string>
+    <string name="ovn_settings_protocol_summary">پروتکلی که وه خاطر اتصال استفاده بوکند چوون بوکونید.</string>
+    <string name="ovn_settings_timeout">زمان اتصال</string>
+    <string name="ovn_settings_timeout_summary">OpenVPN واه کهای پشوم بیایه تاه کی اتصال تلاش بوکند؟</string>
+    <string name="ovn_settings_tls13">اجبار TLS 1.3</string>
+    <string name="ovn_settings_tls13_summary">استفاده از TLS 1.3 ره به وه موقه کمینه وه خاطر ارتباط با سرور اجبار بوکند.</string>
+    <string name="ovn_settings_seamless">تونل بیوقفه</string>
+    <string name="ovn_settings_seamless_summary">ایکه VPN مکث یا اتصال دوباره بوکنت اینترنت ره بلوک بوکند. وه خاطر اتصال دوباره بیپایان تلاش مداوم ره فعال بوکونید.</string>
 </resources>

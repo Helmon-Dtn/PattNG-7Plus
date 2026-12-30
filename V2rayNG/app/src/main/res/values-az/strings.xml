@@ -926,4 +926,15 @@
     <string name="ovn_title_proxies">Hazır proksilər</string>
     <string name="ovn_export_all">Konfiqləri ixrac et (.ovpn)</string>
     <string name="ovn_home">Əsas ekrana qayıt</string>
+    <string name="ovn_settings_title">OpenVPN tənzimləmələri</string>
+    <string name="ovn_ui_settings">İnterfeys tənzimləmələri</string>
+    <string name="ovn_vpn_settings">VPN tənzimləmələri</string>
+    <string name="ovn_settings_protocol">VPN protokolu</string>
+    <string name="ovn_settings_protocol_summary">Qoşulma üçün istifadə olunan protokolu seçin.</string>
+    <string name="ovn_settings_timeout">Qoşulma müddəti</string>
+    <string name="ovn_settings_timeout_summary">OpenVPN imtina etməzdən nə qədər qoşulmağa çalışsın?</string>
+    <string name="ovn_settings_tls13">TLS 1.3-ü məcbur et</string>
+    <string name="ovn_settings_tls13_summary">Serverlə əlaqə üçün minimum versiya olaraq TLS 1.3-ü məcbur edir.</string>
+    <string name="ovn_settings_seamless">Kəsilməz tunel</string>
+    <string name="ovn_settings_seamless_summary">VPN fasilədə və ya yenidən qoşulanda interneti bloklayır. Sonsuz yenidən qoşulma üçün Davamlı cəhd seçimini aktiv edin.</string>
 </resources>

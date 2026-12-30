@@ -928,4 +928,15 @@
     <string name="ovn_title_proxies">Готовые прокси</string>
     <string name="ovn_export_all">Экспорт конфигураций (.ovpn)</string>
     <string name="ovn_home">Назад на главный экран</string>
+    <string name="ovn_settings_title">Настройки OpenVPN</string>
+    <string name="ovn_ui_settings">Настройки интерфейса</string>
+    <string name="ovn_vpn_settings">Настройки VPN</string>
+    <string name="ovn_settings_protocol">Протокол VPN</string>
+    <string name="ovn_settings_protocol_summary">Задайте протокол, используемый для подключения.</string>
+    <string name="ovn_settings_timeout">Тайм-аут подключения</string>
+    <string name="ovn_settings_timeout_summary">Сколько времени OpenVPN должен пытаться подключиться перед отказом?</string>
+    <string name="ovn_settings_tls13">Принудительный TLS 1.3</string>
+    <string name="ovn_settings_tls13_summary">Требует TLS 1.3 как минимальную версию для связи с сервером.</string>
+    <string name="ovn_settings_seamless">Бесшовный туннель</string>
+    <string name="ovn_settings_seamless_summary">Блокирует интернет при паузе или переподключении VPN. Для бесконечных повторов включите вариант повторять непрерывно.</string>
 </resources>

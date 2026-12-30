@@ -834,4 +834,15 @@
     <string name="ovn_title_proxies">چمتياوی پروکسی</string>
     <string name="ovn_export_all">ترتيبونه صادرول (.ovpn)</string>
     <string name="ovn_home">اصلي پردې ته ورګرځېدل</string>
+    <string name="ovn_settings_title">د OpenVPN ترتيبات</string>
+    <string name="ovn_ui_settings">د UI ترتيبات</string>
+    <string name="ovn_vpn_settings">د VPN ترتيبات</string>
+    <string name="ovn_settings_protocol">د VPN پروتوکول</string>
+    <string name="ovn_settings_protocol_summary">د اړيکې لپاره کارېدونکی پروتوکول وټاکئ.</string>
+    <string name="ovn_settings_timeout">د اړيکې مهال</string>
+    <string name="ovn_settings_timeout_summary">OpenVPN د پريښودو دمخه څومره هڅه وکړي؟</string>
+    <string name="ovn_settings_tls13">TLS 1.3 پلي کول</string>
+    <string name="ovn_settings_tls13_summary">د سرور سره د اړيکې لپاره د لږ تر لږه نسخې په توګه د TLS 1.3 کارول اړين کوي.</string>
+    <string name="ovn_settings_seamless">بې وقفې تونل</string>
+    <string name="ovn_settings_seamless_summary">کله چې VPN ودرېږي يا بيا وصل شي انټرنېټ بندوي. د بې پايه بیا نښلولو لپاره دوامداره هڅه چالان کړئ.</string>
 </resources>

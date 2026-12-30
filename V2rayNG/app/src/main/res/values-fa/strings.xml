@@ -928,4 +928,15 @@
     <string name="ovn_title_proxies">پروکسیهای آماده</string>
     <string name="ovn_export_all">خروجی کانفیگها (.ovpn)</string>
     <string name="ovn_home">بازگشت به صفحهٔ اصلی</string>
+    <string name="ovn_settings_title">تنظیمات OpenVPN</string>
+    <string name="ovn_ui_settings">تنظیمات رابط کاربری</string>
+    <string name="ovn_vpn_settings">تنظیمات VPN</string>
+    <string name="ovn_settings_protocol">پروتکل VPN</string>
+    <string name="ovn_settings_protocol_summary">پروتکلی که برای اتصال استفاده میشود را تعیین کنید.</string>
+    <string name="ovn_settings_timeout">مدتزمان اتصال</string>
+    <string name="ovn_settings_timeout_summary">OpenVPN تا چه زمانی برای اتصال تلاش کند پیش از انصراف؟</string>
+    <string name="ovn_settings_tls13">اجبار TLS 1.3</string>
+    <string name="ovn_settings_tls13_summary">استفاده از TLS 1.3 را بهعنوان حداقل نسخه برای ارتباط با سرور اجبار میکند.</string>
+    <string name="ovn_settings_seamless">تونل بیوقفه</string>
+    <string name="ovn_settings_seamless_summary">در صورت مکث یا اتصال مجدد VPN اینترنت را مسدود میکند. برای اتصال مجدد بیپایان «تلاش مداوم» را فعال کنید.</string>
 </resources>
