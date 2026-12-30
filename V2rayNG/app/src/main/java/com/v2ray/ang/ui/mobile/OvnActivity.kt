@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.mobile
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -10,6 +11,8 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,25 +28,37 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DrawerState
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,18 +87,19 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.OvnCredentialPromptDialog
 import com.v2ray.ang.ui.mobile.main.component.MainBottomBar
 import com.v2ray.ang.ui.mobile.main.component.MainInfoStrip
-import com.v2ray.ang.ui.mobile.main.component.MainMoreMenuAction
-import com.v2ray.ang.ui.mobile.main.component.MoreMenuContent
 import com.v2ray.ang.ui.mobile.main.component.ShareMethodDialog
 import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
 import com.v2ray.ang.ui.mobile.server.ServerOvnActivity
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.MainViewModel
+import kotlinx.coroutines.launch
 
 /**
  * PattNG: the dedicated OpenVPN section, opened from the main drawer's "OpenVPN" entry as a page sliding in from the
- * right. It lists only the OpenVPN profiles, each with its check and the shared status actions, and reuses the same
- * connection bar, status strip and config management as the main screen, all kept inside the OpenVPN scope.
+ * right. It lists only the OpenVPN profiles with the shared status strip and connection bar, and its own drawer menu
+ * (per-app, proxy presets, saved accounts, home, settings and the app pages). The toolbar holds home, search, import
+ * and the OpenVPN overflow; the config of a profile is edited, shared, exported or removed from its row.
  */
 class OvnActivity : BaseComponentActivity() {
 
@@ -115,10 +131,13 @@ class OvnActivity : BaseComponentActivity() {
             importOvnUris(uris)
         }
 
+    /** The queue of the bulk export, one `.ovpn` picked at a time, see [exportAllOvn] and [exportNextOvn]. */
+    private var exportQueue: MutableList<Pair<String, String>> = mutableListOf()
     private var pendingExportGuid: String? = null
     private val exportOvnLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             if (uri != null) writeExportOvn(uri)
+            exportNextOvn()
         }
 
     private val profileEditorLauncher =
@@ -139,7 +158,7 @@ class OvnActivity : BaseComponentActivity() {
             if (restartService || selectedSaved) LauncherManager.restartService(this)
         }
 
-    /** Launcher of the OpenVPN managers; nothing to consume on return, the list re-reads by its own revision. */
+    /** Launcher of the OpenVPN drawers' destinations; nothing to consume on return, the list re-reads by its own revision. */
     private val managerLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
 
@@ -169,6 +188,8 @@ class OvnActivity : BaseComponentActivity() {
         val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
         val authRequest by mainViewModel.ovnAuthRequest.collectAsStateWithLifecycle()
         val isDarkTheme = LocalDarkTheme.current
+        val scope = rememberCoroutineScope()
+        val drawerState = rememberDrawerState(DrawerValue.Closed)
 
         LaunchedEffect(Unit) {
             mainViewModel.onAction(MainAction.Initialize)
@@ -178,9 +199,14 @@ class OvnActivity : BaseComponentActivity() {
         val settingsRevision = MmkvManager.rememberSettingsRevision()
         val savedAccounts = remember(settingsRevision) { MmkvManager.getSavedAccounts() }
 
-        // PattNG: re-read the OpenVPN profiles whenever the groups or the selection change, so an import, an edit or a
-        // deletion done through this screen (or another) shows here without restarting it.
-        val profiles = remember(uiState.groups, uiState.selectedGuid) { buildOvnProfiles() }
+        var showSearch by rememberSaveable { mutableStateOf(false) }
+        var searchQuery by rememberSaveable { mutableStateOf("") }
+
+        val profiles = remember(uiState.groups, uiState.selectedGuid, searchQuery) {
+            buildOvnProfiles().filter {
+                searchQuery.isBlank() || it.name.contains(searchQuery, ignoreCase = true)
+            }
+        }
 
         var shareTarget by remember { mutableStateOf<Pair<String, ProfileItem>?>(null) }
         var deleteTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -188,65 +214,85 @@ class OvnActivity : BaseComponentActivity() {
 
         val onOvnAction: (MainAction) -> Unit = { onAction(it) }
 
-        Scaffold(
-            topBar = {
-                Column {
-                    OvnTopBar(
-                        isLoading = isLoading,
-                        onBackClick = close,
-                        onImportOvn = ::importOvn,
-                        onManageProxies = { openManager(OvnProxiesActivity::class.java) },
-                        onManageAccounts = { openManager(OvnAccountsActivity::class.java) },
-                        onMoreMenuAction = { action ->
-                            handleOvnMenuAction(action) { confirmDeleteAll = true }
-                        },
-                    )
-                    MainInfoStrip(status = status, onAction = onOvnAction)
-                }
-            },
-            floatingActionButton = {},
-        ) { innerPadding ->
-            val layoutDirection = LocalLayoutDirection.current
-            Box(Modifier.fillMaxSize()) {
-                if (profiles.isEmpty()) {
-                    EmptyOvnState(
-                        onImport = ::importOvn,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(
-                                start = innerPadding.calculateStartPadding(layoutDirection),
-                                top = innerPadding.calculateTopPadding(),
-                                end = innerPadding.calculateEndPadding(layoutDirection),
-                                bottom = 96.dp
-                            )
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(
-                                start = innerPadding.calculateStartPadding(layoutDirection),
-                                top = innerPadding.calculateTopPadding(),
-                                end = innerPadding.calculateEndPadding(layoutDirection)
-                            ),
-                        contentPadding = PaddingValues(bottom = 96.dp)
-                    ) {
-                        items(profiles, key = { it.guid }) { row ->
-                            OvnServerRow(
-                                row = row,
-                                onClick = { selectServer(row.guid) },
-                                onMore = { shareTarget = row.guid to row.profile },
-                            )
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            drawerContent = {
+                OvnDrawerContent(
+                    drawerState = drawerState,
+                    onNavigate = { dest ->
+                        scope.launch { drawerState.close() }
+                        handleDrawerDestination(dest)
+                    }
+                )
+            }
+        ) {
+            Scaffold(
+                topBar = {
+                    Column {
+                        OvnTopBar(
+                            isLoading = isLoading,
+                            showSearch = showSearch,
+                            searchQuery = searchQuery,
+                            onSearchQueryChange = { searchQuery = it },
+                            onSearchClose = {
+                                searchQuery = ""
+                                showSearch = false
+                            },
+                            onSearchToggle = { showSearch = it },
+                            onMenuClick = { scope.launch { drawerState.open() } },
+                            onHomeClick = close,
+                            onImportOvn = ::importOvn,
+                            onMoreMenuAction = { action ->
+                                handleOvnMore(action) { confirmDeleteAll = true }
+                            },
+                        )
+                        MainInfoStrip(status = status, onAction = onOvnAction)
+                    }
+                },
+                floatingActionButton = {},
+            ) { innerPadding ->
+                val layoutDirection = LocalLayoutDirection.current
+                Box(Modifier.fillMaxSize()) {
+                    if (profiles.isEmpty()) {
+                        EmptyOvnState(
+                            onImport = ::importOvn,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    start = innerPadding.calculateStartPadding(layoutDirection),
+                                    top = innerPadding.calculateTopPadding(),
+                                    end = innerPadding.calculateEndPadding(layoutDirection),
+                                    bottom = 96.dp
+                                )
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    start = innerPadding.calculateStartPadding(layoutDirection),
+                                    top = innerPadding.calculateTopPadding(),
+                                    end = innerPadding.calculateEndPadding(layoutDirection)
+                                ),
+                            contentPadding = PaddingValues(bottom = 96.dp)
+                        ) {
+                            items(profiles, key = { it.guid }) { row ->
+                                OvnServerRow(
+                                    row = row,
+                                    onClick = { selectServer(row.guid) },
+                                    onMore = { shareTarget = row.guid to row.profile },
+                                )
+                            }
                         }
                     }
+                    MainBottomBar(
+                        isRunning = uiState.isRunning,
+                        status = status,
+                        isDarkTheme = isDarkTheme,
+                        onAction = onOvnAction,
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
                 }
-                MainBottomBar(
-                    isRunning = uiState.isRunning,
-                    status = status,
-                    isDarkTheme = isDarkTheme,
-                    onAction = onOvnAction,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
             }
         }
 
@@ -303,8 +349,23 @@ class OvnActivity : BaseComponentActivity() {
 
     // ---------- actions ----------
 
-    private fun openManager(target: Class<out Activity>) {
+    private fun openActivity(target: Class<out Activity>) {
         managerLauncher.launch(Intent(this, target))
+    }
+
+    private fun handleDrawerDestination(dest: OvnDest) {
+        when (dest) {
+            OvnDest.PerApp -> openActivity(PerAppProxyActivity::class.java)
+            OvnDest.Proxies -> openActivity(OvnProxiesActivity::class.java)
+            OvnDest.Accounts -> openActivity(OvnAccountsActivity::class.java)
+            OvnDest.PattNG -> close()
+            OvnDest.Settings -> openActivity(SettingsActivity::class.java)
+            OvnDest.Telegram -> Utils.openUri(this, AppConfig.TG_CHANNEL_URL)
+            OvnDest.Logcat -> openActivity(LogcatActivity::class.java)
+            OvnDest.CheckUpdate -> openActivity(CheckUpdateActivity::class.java)
+            OvnDest.Backup -> openActivity(BackupActivity::class.java)
+            OvnDest.About -> openActivity(AboutActivity::class.java)
+        }
     }
 
     private fun onAction(action: MainAction) {
@@ -320,21 +381,17 @@ class OvnActivity : BaseComponentActivity() {
         }
     }
 
-    private fun handleOvnMenuAction(
-        action: MainMoreMenuAction,
-        requestDeleteAll: () -> Unit,
-    ) {
+    private fun handleOvnMore(action: OvnMoreAction, requestDeleteAll: () -> Unit) {
         when (action) {
-            MainMoreMenuAction.RestartService ->
-                LauncherManager.restartServiceOrStart(this, ::requestOvnStart)
-            MainMoreMenuAction.DeleteAll -> requestDeleteAll()
-            MainMoreMenuAction.DeleteDuplicate -> deleteDuplicateOvn()
-            MainMoreMenuAction.DeleteInvalid -> deleteInvalidOvn()
-            MainMoreMenuAction.LocateSelected -> mainViewModel.triggerLocateSelectedServer()
-            MainMoreMenuAction.SortByTestResults -> mainViewModel.onAction(MainAction.SortByTestResults)
-            MainMoreMenuAction.TestAll -> mainViewModel.onAction(MainAction.TestAllServers)
-            MainMoreMenuAction.TestAllRealPing -> mainViewModel.onAction(MainAction.TestRealAllServers)
-            else -> Unit
+            OvnMoreAction.Restart -> LauncherManager.restartServiceOrStart(this, ::requestOvnStart)
+            OvnMoreAction.DeleteAll -> requestDeleteAll()
+            OvnMoreAction.DeleteDuplicate -> deleteDuplicateOvn()
+            OvnMoreAction.DeleteInvalid -> deleteInvalidOvn()
+            OvnMoreAction.ExportAll -> exportAllOvn()
+            OvnMoreAction.Locate -> mainViewModel.triggerLocateSelectedServer()
+            OvnMoreAction.Sort -> mainViewModel.onAction(MainAction.SortByTestResults)
+            OvnMoreAction.TestTcp -> mainViewModel.onAction(MainAction.TestAllServers)
+            OvnMoreAction.TestReal -> mainViewModel.onAction(MainAction.TestRealAllServers)
         }
     }
 
@@ -514,14 +571,31 @@ class OvnActivity : BaseComponentActivity() {
         if (profile.configType != EConfigType.OPENVPN) return
         val suggested = profile.remarks.ifBlank { "OpenVPN" }.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".ovpn"
         pendingExportGuid = guid
+        exportQueue = mutableListOf()
         exportOvnLauncher.launch(suggested)
+    }
+
+    /** PattNG: exports every OpenVPN profile as its `.ovpn` file, one document picker at a time. */
+    private fun exportAllOvn() {
+        exportQueue = ovnGuiProfilePairs().map { (guid, profile) ->
+            guid to (profile.remarks.ifBlank { "OpenVPN" }.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".ovpn")
+        }.toMutableList()
+        exportNextOvn()
+    }
+
+    private fun exportNextOvn() {
+        if (exportQueue.isEmpty()) return
+        val (guid, name) = exportQueue.removeAt(0)
+        pendingExportGuid = guid
+        exportOvnLauncher.launch(name)
     }
 
     /** Writes the raw `.ovpn` of the profile named by [uri]'s picked file; failure is told, never silent. */
     private fun writeExportOvn(uri: Uri) {
-        val guid = pendingExportGuid ?: return
+        val guid = pendingExportGuid
         pendingExportGuid = null
-        val raw = MmkvManager.decodeServerRaw(guid) ?: run {
+        val raw = MmkvManager.decodeServerRaw(guid ?: return)
+        if (raw == null) {
             toastError(R.string.toast_failure)
             return
         }
@@ -534,6 +608,33 @@ class OvnActivity : BaseComponentActivity() {
             toastError(R.string.toast_failure)
         }
     }
+}
+
+/** The destinations of the OpenVPN page's own drawer menu. */
+private enum class OvnDest(@DrawableRes val iconRes: Int, @StringRes val labelRes: Int) {
+    PerApp(R.drawable.ic_per_apps_24dp, R.string.per_app_proxy_settings),
+    Proxies(R.drawable.ic_proxy_24dp, R.string.ovn_manage_proxies),
+    Accounts(R.drawable.ic_account_24dp, R.string.ovn_manage_accounts),
+    PattNG(R.drawable.ic_home_24dp, R.string.app_name),
+    Settings(R.drawable.ic_settings_24dp, R.string.title_settings),
+    Telegram(R.drawable.ic_telegram_24dp, R.string.title_tg_channel),
+    Logcat(R.drawable.ic_logcat_24dp, R.string.title_logcat),
+    CheckUpdate(R.drawable.ic_check_update_24dp, R.string.update_check_for_update),
+    Backup(R.drawable.ic_restore_24dp, R.string.title_configuration_backup_restore),
+    About(R.drawable.ic_about_24dp, R.string.title_about),
+}
+
+/** The OpenVPN overflow, exactly the actions of the settled design. */
+private enum class OvnMoreAction(@StringRes val labelRes: Int) {
+    Restart(R.string.title_service_restart),
+    DeleteAll(R.string.title_del_all_config),
+    DeleteDuplicate(R.string.title_del_duplicate_config),
+    DeleteInvalid(R.string.title_del_invalid_config),
+    ExportAll(R.string.ovn_export_all),
+    Locate(R.string.title_locate_selected_config),
+    Sort(R.string.title_sort_by_test_results),
+    TestTcp(R.string.title_ping_all_server),
+    TestReal(R.string.title_real_ping_all_server),
 }
 
 /** One row of the OpenVPN list: its name, its last real delay and its selection, with the shared config menu. */
@@ -564,50 +665,118 @@ private fun buildOvnProfiles(): List<OvnProfileRow> {
 }
 
 @Composable
+private fun OvnDrawerContent(drawerState: DrawerState, onNavigate: (OvnDest) -> Unit) {
+    ModalDrawerSheet(
+        drawerState = drawerState,
+        modifier = Modifier.fillMaxWidth(0.82f),
+        drawerContainerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 8.dp)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(104.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_openvpn_24dp),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(44.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.title_open_vpn),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            OvnDest.entries.forEach { dest ->
+                NavigationDrawerItem(
+                    label = { Text(stringResource(dest.labelRes)) },
+                    selected = false,
+                    onClick = { onNavigate(dest) },
+                    icon = {
+                        Icon(painterResource(dest.iconRes), contentDescription = null)
+                    },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun OvnTopBar(
     isLoading: Boolean,
-    onBackClick: () -> Unit,
+    showSearch: Boolean,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchClose: () -> Unit,
+    onSearchToggle: (Boolean) -> Unit,
+    onMenuClick: () -> Unit,
+    onHomeClick: () -> Unit,
     onImportOvn: () -> Unit,
-    onManageProxies: () -> Unit,
-    onManageAccounts: () -> Unit,
-    onMoreMenuAction: (MainMoreMenuAction) -> Unit,
+    onMoreMenuAction: (OvnMoreAction) -> Unit,
 ) {
     var showMore by remember { mutableStateOf(false) }
     AppTopBar(
         title = stringResource(R.string.title_open_vpn),
-        onBackClick = onBackClick,
+        onBackClick = onHomeClick,
         isLoading = isLoading,
-        actions = {
-            // PattNG: the "+" imports an .ovpn file, the three dots hold the OpenVPN management and config actions.
-            IconButton(onClick = onImportOvn) {
-                Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add))
-            }
-            Box(Modifier.wrapContentSize(Alignment.TopEnd)) {
-                IconButton(onClick = { showMore = true }) {
-                    Icon(
-                        painterResource(R.drawable.ic_more_vert_24dp),
-                        contentDescription = stringResource(R.string.acc_more)
-                    )
+        isSearchActive = showSearch,
+        searchQuery = searchQuery,
+        onSearchQueryChange = onSearchQueryChange,
+        onSearchClose = onSearchClose,
+        searchPlaceholder = stringResource(R.string.menu_item_search),
+        navigationIcon = {
+            if (showSearch) {
+                IconButton(onClick = onSearchClose) {
+                    Icon(painterResource(R.drawable.ic_arrow_back_24dp), contentDescription = stringResource(R.string.acc_back))
                 }
-                DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.ovn_manage_proxies)) },
-                        onClick = {
-                            showMore = false
-                            onManageProxies()
+            } else {
+                IconButton(onClick = onMenuClick) {
+                    Icon(painterResource(R.drawable.ic_menu_24dp), contentDescription = stringResource(R.string.acc_open_menu))
+                }
+            }
+        },
+        actions = {
+            if (!showSearch) {
+                IconButton(onClick = { onSearchToggle(true) }) {
+                    Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = stringResource(R.string.acc_search))
+                }
+                IconButton(onClick = onHomeClick) {
+                    Icon(painterResource(R.drawable.ic_home_24dp), contentDescription = stringResource(R.string.ovn_home))
+                }
+                // PattNG: the "+" imports an .ovpn file.
+                IconButton(onClick = onImportOvn) {
+                    Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add))
+                }
+                Box(Modifier.wrapContentSize(Alignment.TopEnd)) {
+                    IconButton(onClick = { showMore = true }) {
+                        Icon(
+                            painterResource(R.drawable.ic_more_vert_24dp),
+                            contentDescription = stringResource(R.string.acc_more)
+                        )
+                    }
+                    DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
+                        OvnMoreAction.entries.forEach { action ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(action.labelRes)) },
+                                onClick = {
+                                    showMore = false
+                                    onMoreMenuAction(action)
+                                }
+                            )
                         }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.ovn_manage_accounts)) },
-                        onClick = {
-                            showMore = false
-                            onManageAccounts()
-                        }
-                    )
-                    HorizontalDivider()
-                    MoreMenuContent { action ->
-                        showMore = false
-                        onMoreMenuAction(action)
                     }
                 }
             }

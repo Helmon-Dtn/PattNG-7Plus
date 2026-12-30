@@ -922,4 +922,6 @@
     <string name="ovn_empty_accounts">এখনও কোনো অ্যাকাউন্ট নেই। কনফিগ লগইন চাইলে ব্যবহার করতে একটি যোগ করুন।</string>
     <string name="ovn_no_saved_proxies">এখনও সংরক্ষিত প্রক্সি নেই</string>
     <string name="ovn_title_proxies">প্রক্সি প্রিসেট</string>
+    <string name="ovn_export_all">কনফিগ রপ্তানি করুন (.ovpn)</string>
+    <string name="ovn_home">মূল স্ক্রিনে ফিরুন</string>
 </resources>

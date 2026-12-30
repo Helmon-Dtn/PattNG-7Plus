@@ -920,4 +920,6 @@
     <string name="ovn_empty_accounts">還沒有儲存的帳號。新增一個，以便設定要求登入時使用。</string>
     <string name="ovn_no_saved_proxies">還沒有儲存的代理</string>
     <string name="ovn_title_proxies">代理預設</string>
+    <string name="ovn_export_all">匯出設定 (.ovpn)</string>
+    <string name="ovn_home">返回主畫面</string>
 </resources>

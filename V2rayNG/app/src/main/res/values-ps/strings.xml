@@ -832,4 +832,6 @@
     <string name="ovn_empty_accounts">تر اوسه حساب نشته. کله چې ترتيب د ننوتلو غوښتنه کوي د کارولو لپاره يې يو زيات کړئ.</string>
     <string name="ovn_no_saved_proxies">تر اوسه پروکسي نه دی ساتل شوی</string>
     <string name="ovn_title_proxies">چمتياوی پروکسی</string>
+    <string name="ovn_export_all">ترتيبونه صادرول (.ovpn)</string>
+    <string name="ovn_home">اصلي پردې ته ورګرځېدل</string>
 </resources>

@@ -937,4 +937,6 @@
     <string name="ovn_empty_accounts">No saved account yet. Add one to reuse it when a config asks for a login.</string>
     <string name="ovn_no_saved_proxies">No saved proxies yet</string>
     <string name="ovn_title_proxies">Proxy presets</string>
+    <string name="ovn_export_all">Export configs (.ovpn)</string>
+    <string name="ovn_home">Back to main screen</string>
 </resources>

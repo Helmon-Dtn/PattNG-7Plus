@@ -920,4 +920,6 @@
     <string name="ovn_empty_accounts">Chưa có tài khoản đã lưu. Thêm một tài khoản để dùng khi cấu hình yêu cầu đăng nhập.</string>
     <string name="ovn_no_saved_proxies">Chưa có proxy đã lưu</string>
     <string name="ovn_title_proxies">Proxy mẫu</string>
+    <string name="ovn_export_all">Xuất cấu hình (.ovpn)</string>
+    <string name="ovn_home">Quay lại màn hình chính</string>
 </resources>

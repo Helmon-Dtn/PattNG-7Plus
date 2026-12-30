@@ -926,4 +926,6 @@
     <string name="ovn_empty_accounts">Сохранённых аккаунтов пока нет. Добавьте один, чтобы использовать, когда конфигурация запросит вход.</string>
     <string name="ovn_no_saved_proxies">Сохранённых прокси пока нет</string>
     <string name="ovn_title_proxies">Готовые прокси</string>
+    <string name="ovn_export_all">Экспорт конфигураций (.ovpn)</string>
+    <string name="ovn_home">Назад на главный экран</string>
 </resources>

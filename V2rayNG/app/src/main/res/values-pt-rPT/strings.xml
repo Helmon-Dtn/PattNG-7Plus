@@ -921,4 +921,6 @@
     <string name="ovn_empty_accounts">Ainda não há conta guardada. Adicione uma para reutilizar quando uma configuração pedir o início de sessão.</string>
     <string name="ovn_no_saved_proxies">Ainda não há proxies guardadas</string>
     <string name="ovn_title_proxies">Predefinições de proxy</string>
+    <string name="ovn_export_all">Exportar configurações (.ovpn)</string>
+    <string name="ovn_home">Voltar para o ecrã principal</string>
 </resources>
