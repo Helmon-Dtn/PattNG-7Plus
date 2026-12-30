@@ -913,4 +913,5 @@
     <string name="menu_item_import_config_ovpn">ایمپورت کانفیگ OpenVPN</string>
     <string name="ovn_inactive_status">روی OpenVPN فعال نیست: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
+    <string name="ovn_empty_hint">هنوز کانفیگ OpenVPN اضافه نشده است. برای افزودن فایل .ovpn روی + بزنید.</string>
 </resources>

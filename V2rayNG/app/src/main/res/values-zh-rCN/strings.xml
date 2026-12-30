@@ -907,4 +907,5 @@
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
     <string name="ovn_inactive_status">在 OpenVPN 中不生效：%1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
+    <string name="ovn_empty_hint">尚无 OpenVPN 配置。点击 + 导入 .ovpn 文件。</string>
 </resources>

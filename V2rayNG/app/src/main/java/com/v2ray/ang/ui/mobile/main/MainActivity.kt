@@ -546,7 +546,8 @@ open class MainActivity : HelperBaseComponentActivity() {
  * unanswered connect. Load account fills the pair from a saved one; [retry] marks an answer the server rejected.
  */
 @Composable
-private fun OvnCredentialPromptDialog(
+// PattNG: shared with the dedicated OpenVPN section (OvnActivity), which runs the same tunnel.
+internal fun OvnCredentialPromptDialog(
     shown: Boolean,
     retry: Boolean,
     savedAccounts: List<SavedAccount>,

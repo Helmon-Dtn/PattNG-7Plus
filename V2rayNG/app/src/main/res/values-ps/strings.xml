@@ -819,4 +819,5 @@
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
     <string name="ovn_inactive_status">په OpenVPN کې فعاله نه ده: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
+    <string name="ovn_empty_hint">تر لا OpenVPN ترتیب نه دی. د .ovpn فایل د اضافه کولو لپاره + کېکاږئ.</string>
 </resources>

@@ -909,4 +909,5 @@
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
     <string name="ovn_inactive_status">روی OpenVPN فعال نی: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
+    <string name="ovn_empty_hint">هنوز هیچ کانفیگ OpenVPN نهاده. برای اینکه فایل .ovpn اضافه بوکند روی + بزنین.</string>
 </resources>

@@ -911,4 +911,5 @@
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
     <string name="ovn_inactive_status">OpenVPN-də aktiv deyil: %1$s</string>
     <string name="title_open_vpn">OpenVPN</string>
+    <string name="ovn_empty_hint">Hələ OpenVPN konfiqurasiyası yoxdur. .ovpn faylını idxal etmək üçün + işarəsinə toxunun.</string>
 </resources>
