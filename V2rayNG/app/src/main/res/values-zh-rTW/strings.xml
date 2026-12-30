@@ -906,4 +906,5 @@
     <string name="connection_connected_tv">已連線</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
     <string name="ovn_inactive_status">在 OpenVPN 中不生效：%1$s</string>
+    <string name="title_open_vpn">OpenVPN</string>
 </resources>

@@ -86,6 +86,7 @@ import com.v2ray.ang.ui.mobile.server.ServerHysteria2Activity
 import com.v2ray.ang.ui.mobile.server.ServerMasqueActivity
 import com.v2ray.ang.ui.mobile.server.ServerProxyChainActivity
 import com.v2ray.ang.ui.mobile.server.ServerShadowsocksActivity
+import com.v2ray.ang.ui.mobile.OvnActivity
 import com.v2ray.ang.ui.mobile.server.ServerOvnActivity
 import com.v2ray.ang.ui.mobile.server.ServerSocksActivity
 import com.v2ray.ang.ui.mobile.server.ServerTrojanActivity
@@ -289,6 +290,12 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainDestination.PerAppProxy -> Intent(this, PerAppProxyActivity::class.java)
             MainDestination.Routing -> Intent(this, RoutingSettingActivity::class.java)
             MainDestination.UserAssets -> Intent(this, UserAssetActivity::class.java)
+            MainDestination.OpenVPN -> {
+                // PattNG: the OpenVPN page slides in from the right and slides back out when it closes.
+                settingsActivityLauncher.launch(Intent(this, OvnActivity::class.java))
+                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+                return
+            }
             MainDestination.Settings -> Intent(this, SettingsActivity::class.java)
             MainDestination.Logcat -> Intent(this, LogcatActivity::class.java)
             MainDestination.CheckUpdate -> Intent(this, CheckUpdateActivity::class.java)

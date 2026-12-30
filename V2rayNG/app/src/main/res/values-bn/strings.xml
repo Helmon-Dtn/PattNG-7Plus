@@ -908,4 +908,5 @@
     <string name="connection_connected_tv">সংযুক্ত</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
     <string name="ovn_inactive_status">OpenVPN-এ নিষ্ক্রিয়: %1$s</string>
+    <string name="title_open_vpn">OpenVPN</string>
 </resources>

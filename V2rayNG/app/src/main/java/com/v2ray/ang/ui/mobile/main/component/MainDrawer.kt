@@ -35,6 +35,8 @@ enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRe
     PerAppProxy(R.drawable.ic_per_apps_24dp, R.string.per_app_proxy_settings),
     Routing(R.drawable.ic_routing_24dp, R.string.routing_settings_title),
     UserAssets(R.drawable.ic_file_24dp, R.string.title_user_asset_setting),
+    // PattNG: the dedicated OpenVPN section, right under the asset files.
+    OpenVPN(R.drawable.ic_openvpn_24dp, R.string.title_open_vpn),
     Settings(R.drawable.ic_settings_24dp, R.string.title_settings),
     // PattNG: the PattNG Telegram channel, moved here from About, takes the place of upstream's Promotion.
     TelegramChannel(R.drawable.ic_telegram_24dp, R.string.title_tg_channel),
@@ -49,6 +51,7 @@ internal val primaryDrawerItems = listOf(
     MainDestination.PerAppProxy,
     MainDestination.Routing,
     MainDestination.UserAssets,
+    MainDestination.OpenVPN,
     MainDestination.Settings
 )
 

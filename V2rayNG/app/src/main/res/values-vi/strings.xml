@@ -906,4 +906,5 @@
     <string name="connection_connected_tv">Đã kết nối</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
     <string name="ovn_inactive_status">Không hoạt động trên OpenVPN: %1$s</string>
+    <string name="title_open_vpn">OpenVPN</string>
 </resources>
