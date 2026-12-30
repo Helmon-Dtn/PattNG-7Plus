@@ -216,7 +216,7 @@ fun GroupPagerPage(
     )
 }
 
-private class ServerRowActions(
+internal class ServerRowActions(
     val select: (String) -> Unit,
     val edit: (String, ProfileItem) -> Unit,
     val share: (String, ProfileItem) -> Unit,
@@ -370,7 +370,7 @@ private fun LocateTargetEffect(
 }
 
 @Composable
-private fun ServerItemRow(
+internal fun ServerItemRow(
     row: ServerRowUiModel,
     isSelected: Boolean,
     actions: ServerRowActions
@@ -402,7 +402,7 @@ private fun ServerItemColumn(
 }
 
 @Composable
-private fun ServerListItem(
+internal fun ServerListItem(
     row: ServerRowUiModel,
     isSelected: Boolean,
     doubleColumnDisplay: Boolean,

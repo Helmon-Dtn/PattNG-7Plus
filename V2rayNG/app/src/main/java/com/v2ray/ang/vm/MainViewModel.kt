@@ -68,6 +68,16 @@ internal fun locateProfileGroupId(subscriptionId: String, groups: List<GroupMapI
     return groupId.takeIf { id -> groups.any { it.id == id } }
 }
 
+/**
+ * PattNG: whether a profile of [configType] is shown in the main screen's list. OpenVPN profiles have their own
+ * page (the OpenVPN entry in the drawer) and are kept out of the main list by UI only; nothing about the stored
+ * profiles or groups changes.
+ */
+internal fun shownInMainList(configType: EConfigType): Boolean = configType != EConfigType.OPENVPN
+
+/** PattNG: the bulk-test owner id of the OpenVPN page's own list; it is no stored group. */
+internal const val OVN_GROUP_ID = "__ovn__"
+
 private fun applyTestDelayResults(
     servers: List<ServersCache>,
     updates: Map<String, Long>,
@@ -128,6 +138,14 @@ class MainViewModel(
     // ---------- OpenVPN credentials ----------
     private val _ovnAuthRequest = MutableStateFlow<OvnAuthRequest?>(null)
     val ovnAuthRequest: StateFlow<OvnAuthRequest?> = _ovnAuthRequest.asStateFlow()
+
+    // ---------- OpenVPN page list ----------
+    /**
+     * PattNG: the OpenVPN profiles of the dedicated OpenVPN page, kept apart from the main list. It follows the page's
+     * bulk tests, so a result shows in the list as it arrives.
+     */
+    private val _ovnServers = MutableStateFlow<List<ServersCache>>(emptyList())
+    val ovnServers: StateFlow<List<ServersCache>> = _ovnServers.asStateFlow()
 
     // ---------- Keyword filtering ----------
     private var filterJob: Job? = null
@@ -351,6 +369,10 @@ class MainViewModel(
         }
         if (updates.isEmpty()) return
         if (testRequests.bulk?.id != request.id) return
+        if (request.groupId == OVN_GROUP_ID) {
+            _ovnServers.update { applyTestDelayResults(it, updates) }
+            return
+        }
         mutableServerGroupState(request.groupId).update { current ->
             current.copy(
                 servers = applyTestDelayResults(current.servers, updates),
@@ -497,10 +519,12 @@ class MainViewModel(
     }
 
     // ---------- Group & server loading ----------
-    private suspend fun buildServersCache(guids: List<String>): List<ServersCache> =
+    private suspend fun buildServersCache(guids: List<String>, ovnOnly: Boolean = false): List<ServersCache> =
         guids.mapNotNull { guid ->
             currentCoroutineContext().ensureActive()
             val profile = decodeServerConfig(guid) ?: return@mapNotNull null
+            // PattNG: OpenVPN profiles live in the dedicated OpenVPN page, never in the main list.
+            if (shownInMainList(profile.configType) == ovnOnly) return@mapNotNull null
             val affiliation = decodeAffiliationInfo(guid)
             ServersCache(
                 guid = guid,
@@ -599,6 +623,19 @@ class MainViewModel(
         withContext(defaultDispatcher) { updateGroupUi(groupId, reading) }
     }
 
+    /** PattNG: reads the OpenVPN profiles for the dedicated page's list; the main list never shows them. */
+    fun refreshOvnServers() {
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                _ovnServers.value = buildServersCache(getServerGuidList(""), ovnOnly = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to read the OpenVPN servers", error)
+            }
+        }
+    }
+
     private fun buildServerRows(groupId: String, servers: List<ServersCache>): List<ServerRowUiModel> {
         val subscriptionRemarks = if (groupId.isEmpty()) {
             servers.asSequence()
@@ -655,6 +692,7 @@ class MainViewModel(
                 if (forceRefresh) {
                     cacheMutex.withLock { groupDataCache.clear() }
                 }
+                refreshOvnServers()
                 val groups = getSubscriptions().map {
                     GroupMapItem(
                         id = it.guid,
@@ -1175,6 +1213,52 @@ class MainViewModel(
         }
     }
 
+    /**
+     * PattNG: the real delays of the OpenVPN page's own list — only its profiles are sent to the test service, and each
+     * result lands in that list as it arrives, see [flushPendingTestResults] and [OVN_GROUP_ID].
+     */
+    fun testAllOvnRealPing(onlyTcp: Boolean = false) {
+        cancelAllPing()
+        val servers = _ovnServers.value
+        if (servers.isEmpty()) {
+            refreshOvnServers()
+            return
+        }
+        val serverGuids = servers.map { it.guid }
+        _ovnServers.update { current ->
+            current.map { server ->
+                if (server.testDelayMillis == 0L) server else server.copy(testDelayMillis = 0L)
+            }
+        }
+        val request = testRequests.beginBulk(OVN_GROUP_ID)
+        val message = TestServiceMessage(
+            key = AppConfig.MSG_MEASURE_CONFIG_START,
+            subscriptionId = "",
+            serverGuids = serverGuids,
+            onlyTcp = onlyTcp,
+        )
+        _uiState.update { it.copy(isTesting = true) }
+        _status.value = MainStatus.Testing
+        bulkTestJob = viewModelScope.launch {
+            withContext(ioDispatcher) {
+                clearAllTestDelayResults(serverGuids)
+            }
+            sendMsg2TestService(message, request.id)
+        }
+    }
+
+    /** PattNG: orders the OpenVPN page's list by its delay, the fastest first and the untested at the end. */
+    fun sortOvnByTestResults() {
+        _ovnServers.update { servers ->
+            servers.sortedWith(
+                compareBy<ServersCache>(
+                    { if (it.testDelayMillis <= 0L) 1 else 0 },
+                    { it.testDelayMillis },
+                )
+            )
+        }
+    }
+
     private fun cancelPendingTestResults() {
         testResultFlushJob?.cancel()
         testResultFlushJob = null
@@ -1194,6 +1278,7 @@ class MainViewModel(
         // The service may have saved results that the UI hasn't flushed yet.
         if (cancelled) cancelPendingTestResults()
         resetTestStatus()
+        refreshOvnServers()
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -188,9 +189,11 @@ class OvnActivity : BaseComponentActivity() {
         val status by mainViewModel.status.collectAsStateWithLifecycle()
         val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
         val authRequest by mainViewModel.ovnAuthRequest.collectAsStateWithLifecycle()
+        val ovnServers by mainViewModel.ovnServers.collectAsStateWithLifecycle()
         val isDarkTheme = LocalDarkTheme.current
         val scope = rememberCoroutineScope()
         val drawerState = rememberDrawerState(DrawerValue.Closed)
+        val listState = rememberLazyListState()
 
         LaunchedEffect(Unit) {
             mainViewModel.onAction(MainAction.Initialize)
@@ -203,10 +206,16 @@ class OvnActivity : BaseComponentActivity() {
         var showSearch by rememberSaveable { mutableStateOf(false) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
 
-        val profiles = remember(uiState.groups, uiState.selectedGuid, searchQuery) {
-            buildOvnProfiles().filter {
-                searchQuery.isBlank() || it.name.contains(searchQuery, ignoreCase = true)
-            }
+        val rows = remember(ovnServers, searchQuery) {
+            val keyword = searchQuery.trim()
+            ovnServers
+                .filter { keyword.isEmpty() || it.profile.remarks.contains(keyword, ignoreCase = true) }
+                .map { server ->
+                    com.v2ray.ang.ui.mobile.main.component.buildServerRowUiModel(
+                        server = server,
+                        subscriptionRemarks = "",
+                    )
+                }
         }
 
         var shareTarget by remember { mutableStateOf<Pair<String, ProfileItem>?>(null) }
@@ -214,6 +223,15 @@ class OvnActivity : BaseComponentActivity() {
         var confirmDeleteAll by remember { mutableStateOf(false) }
 
         val onOvnAction: (MainAction) -> Unit = { onAction(it) }
+        val rowActions = com.v2ray.ang.ui.mobile.main.component.ServerRowActions(
+            select = { guid -> selectServer(guid) },
+            edit = { guid, profile -> editServer(guid, profile) },
+            share = { guid, profile -> shareTarget = guid to profile },
+            more = { guid, profile -> shareTarget = guid to profile },
+            remove = { guid, name ->
+                if (uiState.confirmRemove) deleteTarget = guid to name else deleteServer(guid)
+            },
+        )
 
         ModalNavigationDrawer(
             drawerState = drawerState,
@@ -244,7 +262,12 @@ class OvnActivity : BaseComponentActivity() {
                             onHomeClick = close,
                             onImportOvn = ::importOvn,
                             onMoreMenuAction = { action ->
-                                handleOvnMore(action) { confirmDeleteAll = true }
+                                if (action == OvnMoreAction.Locate) {
+                                    val index = rows.indexOfFirst { it.guid == uiState.selectedGuid }
+                                    if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
+                                } else {
+                                    handleOvnMore(action) { confirmDeleteAll = true }
+                                }
                             },
                         )
                         MainInfoStrip(status = status, onAction = onOvnAction)
@@ -254,7 +277,7 @@ class OvnActivity : BaseComponentActivity() {
             ) { innerPadding ->
                 val layoutDirection = LocalLayoutDirection.current
                 Box(Modifier.fillMaxSize()) {
-                    if (profiles.isEmpty()) {
+                    if (rows.isEmpty()) {
                         EmptyOvnState(
                             onImport = ::importOvn,
                             modifier = Modifier
@@ -268,6 +291,7 @@ class OvnActivity : BaseComponentActivity() {
                         )
                     } else {
                         LazyColumn(
+                            state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(
@@ -277,12 +301,13 @@ class OvnActivity : BaseComponentActivity() {
                                 ),
                             contentPadding = PaddingValues(bottom = 96.dp)
                         ) {
-                            items(profiles, key = { it.guid }) { row ->
-                                OvnServerRow(
+                            items(rows, key = { it.guid }) { row ->
+                                com.v2ray.ang.ui.mobile.main.component.ServerItemRow(
                                     row = row,
-                                    onClick = { selectServer(row.guid) },
-                                    onMore = { shareTarget = row.guid to row.profile },
+                                    isSelected = row.guid == uiState.selectedGuid,
+                                    actions = rowActions,
                                 )
+                                com.v2ray.ang.ui.mobile.compose.ItemDivider()
                             }
                         }
                     }
@@ -377,7 +402,10 @@ class OvnActivity : BaseComponentActivity() {
             is MainAction.ExportOvnFile -> exportOvn(action.guid)
             is MainAction.EditServer -> editServer(action.guid, action.profile)
             MainAction.RestartService -> LauncherManager.restartServiceOrStart(this, ::requestOvnStart)
-            MainAction.LocateSelectedServer -> mainViewModel.triggerLocateSelectedServer()
+            // PattNG: the OpenVPN page tests only its own profiles, so the strip's two test icons never touch the
+            // main list's Xray profiles; the results land in the OpenVPN list as they arrive.
+            MainAction.TestRealAllServers -> mainViewModel.testAllOvnRealPing()
+            MainAction.TestAllServers -> mainViewModel.testAllOvnRealPing(onlyTcp = true)
             else -> mainViewModel.onAction(action)
         }
     }
@@ -389,10 +417,10 @@ class OvnActivity : BaseComponentActivity() {
             OvnMoreAction.DeleteDuplicate -> deleteDuplicateOvn()
             OvnMoreAction.DeleteInvalid -> deleteInvalidOvn()
             OvnMoreAction.ExportAll -> exportAllOvn()
-            OvnMoreAction.Locate -> mainViewModel.triggerLocateSelectedServer()
-            OvnMoreAction.Sort -> mainViewModel.onAction(MainAction.SortByTestResults)
-            OvnMoreAction.TestTcp -> mainViewModel.onAction(MainAction.TestAllServers)
-            OvnMoreAction.TestReal -> mainViewModel.onAction(MainAction.TestRealAllServers)
+            OvnMoreAction.Locate -> Unit
+            OvnMoreAction.Sort -> mainViewModel.sortOvnByTestResults()
+            OvnMoreAction.TestTcp -> mainViewModel.testAllOvnRealPing(onlyTcp = true)
+            OvnMoreAction.TestReal -> mainViewModel.testAllOvnRealPing()
         }
     }
 
@@ -638,33 +666,6 @@ private enum class OvnMoreAction(@StringRes val labelRes: Int) {
     TestReal(R.string.title_real_ping_all_server),
 }
 
-/** One row of the OpenVPN list: its name, its last real delay and its selection, with the shared config menu. */
-private data class OvnProfileRow(
-    val guid: String,
-    val profile: ProfileItem,
-    val name: String,
-    val testDelayMillis: Long,
-    val selected: Boolean,
-)
-
-private fun buildOvnProfiles(): List<OvnProfileRow> {
-    val selected = MmkvManager.getSelectServer()
-    return MmkvManager.decodeAllServerList().mapNotNull { guid ->
-        val profile = MmkvManager.decodeServerConfig(guid)
-        if (profile?.configType == EConfigType.OPENVPN) {
-            OvnProfileRow(
-                guid = guid,
-                profile = profile,
-                name = profile.remarks.ifBlank { "OpenVPN" },
-                testDelayMillis = MmkvManager.decodeServerAffiliationInfo(guid)?.testDelayMillis ?: 0L,
-                selected = guid == selected,
-            )
-        } else {
-            null
-        }
-    }
-}
-
 @Composable
 private fun OvnDrawerContent(drawerState: DrawerState, onNavigate: (OvnDest) -> Unit) {
     ModalDrawerSheet(
@@ -783,76 +784,6 @@ private fun OvnTopBar(
             }
         }
     )
-}
-
-@Composable
-private fun OvnServerRow(
-    row: OvnProfileRow,
-    onClick: () -> Unit,
-    onMore: () -> Unit,
-) {
-    val container = if (row.selected) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-    Surface(
-        color = container,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_openvpn_24dp),
-                contentDescription = null,
-                tint = if (row.selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.size(28.dp)
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 12.dp)
-            ) {
-                Text(
-                    text = row.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (row.testDelayMillis >= 0) {
-                        stringResource(R.string.server_test_delay_value, row.testDelayMillis)
-                    } else {
-                        stringResource(R.string.connection_test_empty_message)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            IconButton(onClick = onMore) {
-                Icon(
-                    painterResource(R.drawable.ic_more_vert_24dp),
-                    contentDescription = stringResource(R.string.acc_more)
-                )
-            }
-        }
-    }
 }
 
 @Composable

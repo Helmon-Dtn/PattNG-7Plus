@@ -66,7 +66,12 @@ class CoreOvnService : VpnService(), OvnTunnelCallbacks {
                 AppConfig.MSG_STATE_STOP -> stopOvn(sendStop = true)
                 AppConfig.MSG_STATE_RESTART -> restartOvn()
                 AppConfig.MSG_REGISTER_CLIENT -> {
-                    if (running.get()) resultCode = Activity.RESULT_OK
+                    if (running.get()) {
+                        resultCode = Activity.RESULT_OK
+                        // PattNG: a screen opening while the tunnel is up is told its state at once, as the Xray
+                        // daemon tells it; the answer to the ordered query alone leaves a new screen's button off.
+                        MessageHelper.sendMsg2UI(this@CoreOvnService, AppConfig.MSG_STATE_RUNNING, "")
+                    }
                 }
                 AppConfig.MSG_OVN_AUTH_RESPONSE -> {
                     val lines = intent.getStringExtra("content").orEmpty().lines()
