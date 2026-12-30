@@ -1,10 +1,18 @@
 package com.v2ray.ang.root
 
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 class RootProcessRunnerTest {
+    @BeforeEach
+    fun needsPosixShell() {
+        assumeTrue(File("/bin/sh").canExecute(), "needs a POSIX shell")
+    }
+
     @Test fun `a silent blocked command respects its deadline`() {
         val start = System.nanoTime()
         val result = RootProcessRunner.run(listOf("sh", "-c", "sleep 5"), 150)

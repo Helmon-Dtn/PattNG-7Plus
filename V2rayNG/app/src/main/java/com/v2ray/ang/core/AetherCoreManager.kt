@@ -1282,10 +1282,12 @@ object AetherCoreManager {
     internal fun endProcess(process: Process, waitMs: Long = EXIT_WAIT_MS): Boolean {
         process.destroy()
         if (awaitUntil(waitMs, EXIT_POLL_MS) { !isAlive(process) }) return true
-        // destroyForcibly exists since API 26; a second destroy() stands in below it.
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            process.destroyForcibly()
-        } else {
+        // destroyForcibly exists since API 26; below it the method is absent at run time, so a second destroy() has to
+        // stand in for a kill the process cannot refuse. The lookup rather than an SDK check decides: a JVM (unit
+        // tests) reads SDK_INT 0 yet has the method.
+        try {
+            Process::class.java.getMethod("destroyForcibly").invoke(process)
+        } catch (_: Exception) {
             process.destroy()
         }
         awaitUntil(waitMs, EXIT_POLL_MS) { !isAlive(process) }
