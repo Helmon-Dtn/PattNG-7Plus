@@ -929,11 +929,11 @@
     <string name="ovn_load_proxy">Load proxy</string>
     <string name="ovn_proxy_name">Proxy name</string>
     <string name="ovn_title_accounts">Saved accounts</string>
-    <string name="ovn_manage_proxies">Proxies manager</string>
+    <string name="ovn_manage_proxies">Proxies</string>
     <string name="ovn_title_select_proxy">Select a proxy</string>
     <string name="ovn_add_account">Add account</string>
     <string name="ovn_add_proxy">Add proxy</string>
-    <string name="ovn_manage_accounts">Accounts manager</string>
+    <string name="ovn_manage_accounts">Accounts</string>
     <string name="ovn_empty_accounts">No saved account yet. Add one to reuse it when a config asks for a login.</string>
     <string name="ovn_no_saved_proxies">No saved proxies yet</string>
     <string name="ovn_title_proxies">Proxy presets</string>
@@ -974,4 +974,5 @@
     <string name="ovn_settings_tls13_summary">Force to use TLS 1.3 as minimum version to communicate with the server.</string>
     <string name="ovn_settings_seamless">Seamless tunnel</string>
     <string name="ovn_settings_seamless_summary">Block internet while VPN is paused or reconnecting. For endless reconnecting enable Continuously Retry timeout.</string>
+    <string name="ovn_proxy_mode_blocked_message">OpenVPN works only in VPN mode. To use it, change the run mode to VPN in Settings.</string>
 </resources>

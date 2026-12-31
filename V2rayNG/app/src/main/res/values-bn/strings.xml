@@ -914,11 +914,11 @@
     <string name="ovn_load_proxy">প্রক্সি লোড করুন</string>
     <string name="ovn_proxy_name">প্রক্সির নাম</string>
     <string name="ovn_title_accounts">সংরক্ষিত অ্যাকাউন্ট</string>
-    <string name="ovn_manage_proxies">প্রক্সি ব্যবস্থাপক</string>
+    <string name="ovn_manage_proxies">প্রক্সি</string>
     <string name="ovn_title_select_proxy">একটি প্রক্সি বাছুন</string>
     <string name="ovn_add_account">অ্যাকাউন্ট যোগ করুন</string>
     <string name="ovn_add_proxy">প্রক্সি যোগ করুন</string>
-    <string name="ovn_manage_accounts">অ্যাকাউন্ট ব্যবস্থাপক</string>
+    <string name="ovn_manage_accounts">অ্যাকাউন্ট</string>
     <string name="ovn_empty_accounts">এখনও কোনো অ্যাকাউন্ট নেই। কনফিগ লগইন চাইলে ব্যবহার করতে একটি যোগ করুন।</string>
     <string name="ovn_no_saved_proxies">এখনও সংরক্ষিত প্রক্সি নেই</string>
     <string name="ovn_title_proxies">প্রক্সি প্রিসেট</string>
@@ -935,4 +935,5 @@
     <string name="ovn_settings_tls13_summary">সার্ভারের সাথে যোগাযোগে সর্বনিম্ন সংস্করণ হিসেবে TLS 1.3 ব্যবহার বাধ্যতামূলক করে।</string>
     <string name="ovn_settings_seamless">অবিচ্ছিন্ন টানেল</string>
     <string name="ovn_settings_seamless_summary">VPN বিরতি বা পুনঃসংযোগে ইন্টারনেট ব্লক করে। অবিরাম পুনঃসংযোগের জন্য অবিরাম চেষ্টা চালু করুন।</string>
+    <string name="ovn_proxy_mode_blocked_message">OpenVPN শুধুমাত্র VPN মোডে কাজ করে। ব্যবহার করতে সেটিংসে রান মোড VPN-এ পরিবর্তন করুন।</string>
 </resources>

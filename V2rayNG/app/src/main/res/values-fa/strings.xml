@@ -918,11 +918,11 @@
     <string name="ovn_load_proxy">بارگذاری پروکسی</string>
     <string name="ovn_proxy_name">نام پروکسی</string>
     <string name="ovn_title_accounts">حسابهای ذخیرهشده</string>
-    <string name="ovn_manage_proxies">مدیریت پروکسیها</string>
+    <string name="ovn_manage_proxies">پروکسی‌ها</string>
     <string name="ovn_title_select_proxy">انتخاب پروکسی</string>
     <string name="ovn_add_account">افزودن حساب</string>
     <string name="ovn_add_proxy">افزودن پروکسی</string>
-    <string name="ovn_manage_accounts">مدیریت حسابها</string>
+    <string name="ovn_manage_accounts">حساب‌ها</string>
     <string name="ovn_empty_accounts">هنوز حسابی ذخیره نشده است. یکی اضافه کنید تا وقتی کانفیگ از شما ورود میخواهد از آن استفاده شود.</string>
     <string name="ovn_no_saved_proxies">هنوز پروکسی ذخیرهای نیست</string>
     <string name="ovn_title_proxies">پروکسیهای آماده</string>
@@ -939,4 +939,5 @@
     <string name="ovn_settings_tls13_summary">استفاده از TLS 1.3 را بهعنوان حداقل نسخه برای ارتباط با سرور اجبار میکند.</string>
     <string name="ovn_settings_seamless">تونل بیوقفه</string>
     <string name="ovn_settings_seamless_summary">در صورت مکث یا اتصال مجدد VPN اینترنت را مسدود میکند. برای اتصال مجدد بیپایان «تلاش مداوم» را فعال کنید.</string>
+    <string name="ovn_proxy_mode_blocked_message">OpenVPN فقط در حالت VPN کار می‌کند. برای استفاده از آن، حالت اجرا را در تنظیمات روی VPN بگذارید.</string>
 </resources>

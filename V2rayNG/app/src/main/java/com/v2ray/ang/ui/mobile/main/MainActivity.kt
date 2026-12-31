@@ -105,6 +105,8 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     /** PattNG: whether this screen hands over to the TV screen, see [televisionDestination]. */
     private var forwardingToTv = false
+    /** PattNG: OpenVPN was tapped while the run mode is not VPN; the reason dialog is shown. */
+    private var ovnNeedsVpnMode by mutableStateOf(false)
 
     /**
      * PattNG: the TV screen, when the phone's main screen opens on a TV, as from the notification, after an import or
@@ -216,6 +218,18 @@ open class MainActivity : HelperBaseComponentActivity() {
                 mainViewModel.respondOvnAuth(username, password, rememberPw)
             },
         )
+        if (ovnNeedsVpnMode) {
+            AlertDialog(
+                onDismissRequest = { ovnNeedsVpnMode = false },
+                title = { Text(stringResource(R.string.title_open_vpn)) },
+                text = { Text(stringResource(R.string.ovn_proxy_mode_blocked_message)) },
+                confirmButton = {
+                    TextButton(onClick = { ovnNeedsVpnMode = false }) {
+                        Text(stringResource(R.string.action_ok))
+                    }
+                }
+            )
+        }
     }
 
     @Composable
@@ -287,6 +301,11 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun navigateTo(destination: MainDestination) {
+        // PattNG: an OpenVPN profile always needs its own VPN tunnel, so the page is entered only in VPN mode.
+        if (destination == MainDestination.OpenVPN && !SettingsManager.isVpnMode()) {
+            ovnNeedsVpnMode = true
+            return
+        }
         val intent = when (destination) {
             MainDestination.Subscriptions -> Intent(this, SubSettingActivity::class.java)
             MainDestination.PerAppProxy -> Intent(this, PerAppProxyActivity::class.java)

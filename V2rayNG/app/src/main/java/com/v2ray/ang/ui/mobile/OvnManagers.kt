@@ -68,7 +68,7 @@ class OvnProxiesActivity : BaseComponentActivity() {
         var proxies by remember { mutableStateOf(MmkvManager.getSavedProxies()) }
         var editing by remember { mutableStateOf<SavedProxy?>(null) }
         var showForm by remember { mutableStateOf(false) }
-        val settingsRevision = MmkvManager.rememberSettingsRevision()
+        val settingsRevision = MmkvManager.rememberSettingsRevision().value
         val context = LocalContext.current
         LaunchedEffect(settingsRevision) { proxies = MmkvManager.getSavedProxies() }
 
@@ -162,7 +162,7 @@ class OvnAccountsActivity : BaseComponentActivity() {
         var accounts by remember { mutableStateOf(MmkvManager.getSavedAccounts()) }
         var editing by remember { mutableStateOf<SavedAccount?>(null) }
         var showForm by remember { mutableStateOf(false) }
-        val settingsRevision = MmkvManager.rememberSettingsRevision()
+        val settingsRevision = MmkvManager.rememberSettingsRevision().value
         val context = LocalContext.current
         LaunchedEffect(settingsRevision) { accounts = MmkvManager.getSavedAccounts() }
 
@@ -322,8 +322,7 @@ private fun ManagerRow(
         IconButton(onClick = onDelete) {
             Icon(
                 painterResource(R.drawable.ic_delete_24dp),
-                contentDescription = stringResource(R.string.action_delete),
-                tint = MaterialTheme.colorScheme.error
+                contentDescription = stringResource(R.string.action_delete)
             )
         }
     }

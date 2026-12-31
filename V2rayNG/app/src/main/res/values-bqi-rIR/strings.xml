@@ -914,11 +914,11 @@
     <string name="ovn_load_proxy">لود بوکون پروکسی</string>
     <string name="ovn_proxy_name">نوم پروکسی</string>
     <string name="ovn_title_accounts">حسابهای پونده</string>
-    <string name="ovn_manage_proxies">مدیریت پروکسیها</string>
+    <string name="ovn_manage_proxies">پروکسی‌ها</string>
     <string name="ovn_title_select_proxy">یه پروکسی انتخاب بوکون</string>
     <string name="ovn_add_account">اضافه بوکون حساب</string>
     <string name="ovn_add_proxy">اضافه بوکون پروکسی</string>
-    <string name="ovn_manage_accounts">مدیریت حسابها</string>
+    <string name="ovn_manage_accounts">حساب‌ها</string>
     <string name="ovn_empty_accounts">هنوز هیچ حساب پونده نهاده. اوکه کانفیگ ای ورود خواست ای دونه اضافه بوکون.</string>
     <string name="ovn_no_saved_proxies">هنوز هیچ پروکسی پونده نهاده</string>
     <string name="ovn_title_proxies">پروکسیهای آماده</string>
@@ -935,4 +935,5 @@
     <string name="ovn_settings_tls13_summary">استفاده از TLS 1.3 ره به وه موقه کمینه وه خاطر ارتباط با سرور اجبار بوکند.</string>
     <string name="ovn_settings_seamless">تونل بیوقفه</string>
     <string name="ovn_settings_seamless_summary">ایکه VPN مکث یا اتصال دوباره بوکنت اینترنت ره بلوک بوکند. وه خاطر اتصال دوباره بیپایان تلاش مداوم ره فعال بوکونید.</string>
+    <string name="ovn_proxy_mode_blocked_message">OpenVPN فقط تو حالت VPN کار موکونه. وه خاطر استفاده، تو تنظیمات حالت اجرا ره روی VPN بذارید.</string>
 </resources>

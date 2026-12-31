@@ -916,11 +916,11 @@
     <string name="ovn_load_proxy">Proksini yüklə</string>
     <string name="ovn_proxy_name">Proksinin adı</string>
     <string name="ovn_title_accounts">Saxlanılmış hesablar</string>
-    <string name="ovn_manage_proxies">Proksi idarəsi</string>
+    <string name="ovn_manage_proxies">Proksilər</string>
     <string name="ovn_title_select_proxy">Proksi seçin</string>
     <string name="ovn_add_account">Hesab əlavə et</string>
     <string name="ovn_add_proxy">Proksi əlavə et</string>
-    <string name="ovn_manage_accounts">Hesab idarəsi</string>
+    <string name="ovn_manage_accounts">Hesablar</string>
     <string name="ovn_empty_accounts">Hələ hesab yoxdur. Konfiq giriş istəyəndə istifadə etmək üçün birini əlavə edin.</string>
     <string name="ovn_no_saved_proxies">Hələ saxlanılmış proksi yoxdur</string>
     <string name="ovn_title_proxies">Hazır proksilər</string>
@@ -937,4 +937,5 @@
     <string name="ovn_settings_tls13_summary">Serverlə əlaqə üçün minimum versiya olaraq TLS 1.3-ü məcbur edir.</string>
     <string name="ovn_settings_seamless">Kəsilməz tunel</string>
     <string name="ovn_settings_seamless_summary">VPN fasilədə və ya yenidən qoşulanda interneti bloklayır. Sonsuz yenidən qoşulma üçün Davamlı cəhd seçimini aktiv edin.</string>
+    <string name="ovn_proxy_mode_blocked_message">OpenVPN yalnız VPN rejimində işləyir. İstifadə üçün iş rejimini Parametrlərdə VPN-ə dəyişin.</string>
 </resources>

@@ -912,11 +912,11 @@
     <string name="ovn_load_proxy">加载代理</string>
     <string name="ovn_proxy_name">代理名称</string>
     <string name="ovn_title_accounts">已保存的账号</string>
-    <string name="ovn_manage_proxies">代理管理器</string>
+    <string name="ovn_manage_proxies">代理</string>
     <string name="ovn_title_select_proxy">选择一个代理</string>
     <string name="ovn_add_account">添加账号</string>
     <string name="ovn_add_proxy">添加代理</string>
-    <string name="ovn_manage_accounts">账号管理器</string>
+    <string name="ovn_manage_accounts">账号</string>
     <string name="ovn_empty_accounts">还没有保存的账号。添加一个，以便配置要求登录时使用。</string>
     <string name="ovn_no_saved_proxies">还没有保存的代理</string>
     <string name="ovn_title_proxies">代理预设</string>
@@ -933,4 +933,5 @@
     <string name="ovn_settings_tls13_summary">强制使用 TLS 1.3 作为与服务器通信的最低版本。</string>
     <string name="ovn_settings_seamless">无缝隧道</string>
     <string name="ovn_settings_seamless_summary">VPN 暂停或重新连接时阻止互联网。要无限重新连接，请启用持续重试。</string>
+    <string name="ovn_proxy_mode_blocked_message">OpenVPN 只能在 VPN 模式下运行。要使用它，请在设置中将运行模式改为 VPN。</string>
 </resources>

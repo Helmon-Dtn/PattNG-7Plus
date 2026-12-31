@@ -918,11 +918,11 @@
     <string name="ovn_load_proxy">Загрузить прокси</string>
     <string name="ovn_proxy_name">Имя прокси</string>
     <string name="ovn_title_accounts">Сохранённые аккаунты</string>
-    <string name="ovn_manage_proxies">Менеджер прокси</string>
+    <string name="ovn_manage_proxies">Прокси</string>
     <string name="ovn_title_select_proxy">Выберите прокси</string>
     <string name="ovn_add_account">Добавить аккаунт</string>
     <string name="ovn_add_proxy">Добавить прокси</string>
-    <string name="ovn_manage_accounts">Менеджер аккаунтов</string>
+    <string name="ovn_manage_accounts">Аккаунты</string>
     <string name="ovn_empty_accounts">Сохранённых аккаунтов пока нет. Добавьте один, чтобы использовать, когда конфигурация запросит вход.</string>
     <string name="ovn_no_saved_proxies">Сохранённых прокси пока нет</string>
     <string name="ovn_title_proxies">Готовые прокси</string>
@@ -939,4 +939,5 @@
     <string name="ovn_settings_tls13_summary">Требует TLS 1.3 как минимальную версию для связи с сервером.</string>
     <string name="ovn_settings_seamless">Бесшовный туннель</string>
     <string name="ovn_settings_seamless_summary">Блокирует интернет при паузе или переподключении VPN. Для бесконечных повторов включите вариант повторять непрерывно.</string>
+    <string name="ovn_proxy_mode_blocked_message">OpenVPN работает только в режиме VPN. Чтобы использовать его, переключите режим работы на VPN в настройках.</string>
 </resources>

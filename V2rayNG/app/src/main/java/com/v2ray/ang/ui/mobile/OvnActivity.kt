@@ -219,7 +219,8 @@ class OvnActivity : BaseComponentActivity() {
             mainViewModel.onAction(MainAction.RefreshServiceState)
         }
 
-        val settingsRevision = MmkvManager.rememberSettingsRevision()
+        // PattNG: read the value, not the State object, so a saved account shows at once without restarting the app.
+        val settingsRevision = MmkvManager.rememberSettingsRevision().value
         val savedAccounts = remember(settingsRevision) { MmkvManager.getSavedAccounts() }
 
         var showSearch by rememberSaveable { mutableStateOf(false) }

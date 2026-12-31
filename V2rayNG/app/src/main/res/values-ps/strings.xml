@@ -824,11 +824,11 @@
     <string name="ovn_load_proxy">پروکسي بار کړئ</string>
     <string name="ovn_proxy_name">د پروکسي نوم</string>
     <string name="ovn_title_accounts">ساتل شوي حسابونه</string>
-    <string name="ovn_manage_proxies">د پروکسي مدير</string>
+    <string name="ovn_manage_proxies">پروکسي</string>
     <string name="ovn_title_select_proxy">يو پروکسي وټاکئ</string>
     <string name="ovn_add_account">حساب زيات کړئ</string>
     <string name="ovn_add_proxy">پروکسي زيات کړئ</string>
-    <string name="ovn_manage_accounts">د حساب مدير</string>
+    <string name="ovn_manage_accounts">حسابونه</string>
     <string name="ovn_empty_accounts">تر اوسه حساب نشته. کله چې ترتيب د ننوتلو غوښتنه کوي د کارولو لپاره يې يو زيات کړئ.</string>
     <string name="ovn_no_saved_proxies">تر اوسه پروکسي نه دی ساتل شوی</string>
     <string name="ovn_title_proxies">چمتياوی پروکسی</string>
@@ -845,4 +845,5 @@
     <string name="ovn_settings_tls13_summary">د سرور سره د اړيکې لپاره د لږ تر لږه نسخې په توګه د TLS 1.3 کارول اړين کوي.</string>
     <string name="ovn_settings_seamless">بې وقفې تونل</string>
     <string name="ovn_settings_seamless_summary">کله چې VPN ودرېږي يا بيا وصل شي انټرنېټ بندوي. د بې پايه بیا نښلولو لپاره دوامداره هڅه چالان کړئ.</string>
+    <string name="ovn_proxy_mode_blocked_message">OpenVPN يواځې د VPN په حالت کې کار کوي. د کارولو لپاره يې د ترتيباتو کې د چلولو حالت VPN ته بدل کړئ.</string>
 </resources>
