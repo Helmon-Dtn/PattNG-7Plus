@@ -76,7 +76,9 @@ internal fun serverMenuActionsForType(
     if (configType == EConfigType.OPENVPN) {
         actions.filter { it == ServerMenuAction.ExportOvnFile || !it.isShareAction }
     } else {
-        actions
+        // PattNG: the .ovpn export only belongs to OpenVPN profiles; on an Xray profile it would write a non-OVPN
+        // configuration under an .ovpn name, so the main (Xray) share menu does not offer it.
+        actions.filter { it != ServerMenuAction.ExportOvnFile }
     }
 }
 

@@ -905,7 +905,8 @@
     <string name="action_clear">清除</string>
     <string name="connection_connected_tv">已连接</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
-    <string name="ovn_inactive_status">在 OpenVPN 中不生效：%1$s</string>
+    <string name="menu_item_import_config_ovpn_zip">导入配置 (.zip)</string>
+    <string name="ovn_import_only_ovpn_files">只能导入有效的 .ovpn 配置文件。</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">尚无 OpenVPN 配置。点击 + 导入 .ovpn 文件。</string>
     <string name="ovn_empty_proxies">还没有代理预设。添加一个，以便在 OpenVPN 配置中复用。</string>
@@ -933,5 +934,5 @@
     <string name="ovn_settings_tls13_summary">强制使用 TLS 1.3 作为与服务器通信的最低版本。</string>
     <string name="ovn_settings_seamless">无缝隧道</string>
     <string name="ovn_settings_seamless_summary">VPN 暂停或重新连接时阻止互联网。要无限重新连接，请启用持续重试。</string>
-    <string name="ovn_proxy_mode_blocked_message">OpenVPN 只能在 VPN 模式下运行。要使用它，请在设置中将运行模式改为 VPN。</string>
+    <string name="ovn_proxy_mode_blocked_message">代理模式下不支持</string>
 </resources>

@@ -915,7 +915,8 @@
     <string name="action_clear">مسح</string>
     <string name="connection_connected_tv">متصل</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
-    <string name="ovn_inactive_status">غير مفعّلة على OpenVPN: %1$s</string>
+    <string name="menu_item_import_config_ovpn_zip">استيراد الإعدادات (.zip)</string>
+    <string name="ovn_import_only_ovpn_files">يمكن استيراد ملفات إعدادات .ovpn الصالحة فقط.</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">لا يوجد تكوين OpenVPN بعد. اضغط + لاستيراد ملف .ovpn.</string>
     <string name="ovn_empty_proxies">لا يوجد بروكسي محفوظ بعد. أضف واحداً لاستخدامه في إعدادات OpenVPN.</string>
@@ -943,5 +944,5 @@
     <string name="ovn_settings_tls13_summary">فرض استخدام TLS 1.3 كحد أدنى للتواصل مع الخادم.</string>
     <string name="ovn_settings_seamless">نفق بدون انقطاع</string>
     <string name="ovn_settings_seamless_summary">حجب الإنترنت أثناء إيقاف VPN مؤقتاً أو إعادة الاتصال. لإعادة الاتصال الدائمة فعّل إعادة المحاولة باستمرار.</string>
-    <string name="ovn_proxy_mode_blocked_message">يعمل OpenVPN فقط في وضع VPN. لاستخدامه، غيّر وضع التشغيل إلى VPN في الإعدادات.</string>
+    <string name="ovn_proxy_mode_blocked_message">غير مدعوم في وضع البروكسي</string>
 </resources>

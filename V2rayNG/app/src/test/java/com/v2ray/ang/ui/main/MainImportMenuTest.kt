@@ -3,7 +3,9 @@ package com.v2ray.ang.ui.main
 import com.v2ray.ang.ui.mobile.main.component.MainMoreMenuAction
 import com.v2ray.ang.ui.mobile.main.component.ServerMenuAction
 import com.v2ray.ang.ui.mobile.main.component.serverMenuActions
+import com.v2ray.ang.ui.mobile.main.component.serverMenuActionsForType
 import com.v2ray.ang.ui.tv.main.tvMoreMenuActions
+import com.v2ray.ang.enums.EConfigType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -51,5 +53,33 @@ class MainImportMenuTest {
             ServerMenuAction.Delete,
         )
         assertEquals(expected, serverMenuActions(isComplexProfile = true, includeManagementActions = true))
+    }
+
+    @Test
+    fun xrayShareMenuHasNoOvnExport() {
+        assertEquals(
+            listOf(
+                ServerMenuAction.ShareQRCode,
+                ServerMenuAction.ShareClipboard,
+                ServerMenuAction.ShareFullContent,
+            ),
+            serverMenuActionsForType(
+                EConfigType.VLESS,
+                isComplexProfile = false,
+                includeManagementActions = false,
+            ),
+        )
+    }
+
+    @Test
+    fun openVpnShareMenuOnlyExportsItsFile() {
+        assertEquals(
+            listOf(ServerMenuAction.ExportOvnFile),
+            serverMenuActionsForType(
+                EConfigType.OPENVPN,
+                isComplexProfile = true,
+                includeManagementActions = false,
+            ),
+        )
     }
 }

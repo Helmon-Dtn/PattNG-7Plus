@@ -39,6 +39,8 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 @Composable
 fun MainTopBar(
     isLoading: Boolean,
+    /** PattNG: false while the run mode is not VPN; the OpenVPN icon is greyed then. */
+    ovnEnabled: Boolean = true,
     showSearch: Boolean,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
@@ -109,7 +111,12 @@ fun MainTopBar(
             if (!showSearch) {
                 // PattNG: the OpenVPN icon stands first, as the OpenVPN page's home icon does, and opens that page.
                 IconButton(onClick = onOpenVpnClick) {
-                    Icon(painterResource(R.drawable.ic_openvpn_24dp), contentDescription = stringResource(R.string.title_open_vpn))
+                    Icon(
+                        painterResource(R.drawable.ic_openvpn_24dp),
+                        contentDescription = stringResource(R.string.title_open_vpn),
+                        tint = if (ovnEnabled) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    )
                 }
                 IconButton(onClick = { onSearchToggle(true) }) {
                     Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = stringResource(R.string.acc_search))

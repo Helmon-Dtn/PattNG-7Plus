@@ -81,6 +81,7 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.fmt.OvnFmt
+import com.v2ray.ang.fmt.OvnImport
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
@@ -111,8 +112,21 @@ import java.util.zip.ZipOutputStream
  */
 class OvnActivity : BaseComponentActivity() {
 
+    companion object {
+        /** PattNG: the main screen asks this page to scroll to the selected profile; set in the launch intent. */
+        const val EXTRA_LOCATE_SELECTED = "locateSelected"
+        /** PattNG: "locate selected" was picked here while the selected profile belongs to another page. */
+        const val EXTRA_RETURN_LOCATE_SELECTED = "returnLocateSelected"
+    }
+
     private val mainViewModel: MainViewModel by viewModels {
         MainViewModel.Factory(application)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The selection can be changed by the other page; the row stripe must show what is selected now.
+        mainViewModel.refreshSelectedGuid()
     }
 
     private val close: () -> Unit = {
@@ -137,6 +151,13 @@ class OvnActivity : BaseComponentActivity() {
                 data.data?.let { add(it) }
             }
             importOvnUris(uris)
+        }
+
+    /** PattNG: the picker of an OpenVPN configuration archive holding only `.ovpn` files, see [importOvnZip]. */
+    private val ovnZipPicker =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != RESULT_OK) return@registerForActivityResult
+            result.data?.data?.let { importOvnZip(it) }
         }
 
     private var pendingExportGuid: String? = null
@@ -184,20 +205,23 @@ class OvnActivity : BaseComponentActivity() {
         }
 
     private var pendingOvnUris: List<Uri> = emptyList()
+    private var pendingOvnZipUri: Uri? = null
 
     private val storagePermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             val uris = pendingOvnUris
             pendingOvnUris = emptyList()
-            if (uris.isEmpty()) return@registerForActivityResult
+            val zip = pendingOvnZipUri
+            pendingOvnZipUri = null
             if (granted) {
                 var stored = false
                 for (uri in uris) {
                     if (readAndImportOvn(uri)) stored = true
                 }
-                if (!stored) toastError(R.string.toast_failure)
-            } else {
-                toastError(R.string.toast_failure)
+                if (uris.isNotEmpty() && !stored) toastError(R.string.toast_failure)
+                if (zip != null) importOvnZip(zip)
+            } else if (uris.isNotEmpty() || zip != null) {
+                toastError(R.string.ovn_import_only_ovpn_files)
             }
         }
 
@@ -213,6 +237,10 @@ class OvnActivity : BaseComponentActivity() {
         val scope = rememberCoroutineScope()
         val drawerState = rememberDrawerState(DrawerValue.Closed)
         val listState = rememberLazyListState()
+        // PattNG: set on open from the main screen's "find selected" or from this page's own locate action.
+        var pendingLocate by rememberSaveable {
+            mutableStateOf(intent.getBooleanExtra(EXTRA_LOCATE_SELECTED, false))
+        }
 
         LaunchedEffect(Unit) {
             mainViewModel.onAction(MainAction.Initialize)
@@ -236,6 +264,15 @@ class OvnActivity : BaseComponentActivity() {
                         subscriptionRemarks = "",
                     )
                 }
+        }
+
+        LaunchedEffect(rows, uiState.selectedGuid, pendingLocate) {
+            if (!pendingLocate) return@LaunchedEffect
+            val index = rows.indexOfFirst { it.guid == uiState.selectedGuid }
+            if (index >= 0) {
+                listState.animateScrollToItem(index)
+                pendingLocate = false
+            }
         }
 
         var shareTarget by remember { mutableStateOf<Triple<String, ProfileItem, Boolean>?>(null) }
@@ -282,10 +319,19 @@ class OvnActivity : BaseComponentActivity() {
                             onMenuClick = { scope.launch { drawerState.open() } },
                             onHomeClick = close,
                             onImportOvn = ::importOvn,
+                            onImportOvnZip = { importOvnZip() },
                             onMoreMenuAction = { action ->
                                 if (action == OvnMoreAction.Locate) {
-                                    val index = rows.indexOfFirst { it.guid == uiState.selectedGuid }
-                                    if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
+                                    val selected = uiState.selectedGuid
+                                    val selectedIsOvn = selected != null &&
+                                        MmkvManager.decodeServerConfig(selected)?.configType == EConfigType.OPENVPN
+                                    if (selectedIsOvn) {
+                                        // Clear a search that may hide the row, then scroll once the rows are back.
+                                        searchQuery = ""
+                                        pendingLocate = true
+                                    } else {
+                                        returnSelectedLocateToMain()
+                                    }
                                 } else {
                                     handleOvnMore(action) { confirmDeleteAll = true }
                                 }
@@ -539,6 +585,10 @@ class OvnActivity : BaseComponentActivity() {
     private fun importOvn() {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
             type = "*/*"
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("application/x-openvpn-profile", "application/octet-stream", "text/plain")
+            )
             addCategory(Intent.CATEGORY_OPENABLE)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
@@ -550,30 +600,89 @@ class OvnActivity : BaseComponentActivity() {
         }
     }
 
+    /** PattNG: a zip archive of OpenVPN configurations; only valid `.ovpn` entries are imported, else nothing. */
+    private fun importOvnZip() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            // Broad on purpose: some pickers ignore EXTRA_MIME_TYPES and grey out zip files whose reported MIME differs;
+            // the picked file is validated as a zip of .ovpn configurations before anything is stored.
+            type = "*/*"
+            addCategory(Intent.CATEGORY_OPENABLE)
+        }
+        try {
+            ovnZipPicker.launch(Intent.createChooser(intent, getString(R.string.title_file_chooser)))
+        } catch (e: ActivityNotFoundException) {
+            LogUtil.e(AppConfig.TAG, "File chooser activity not found", e)
+            toast(R.string.toast_require_file_manager)
+        }
+    }
+
+    /** Reads a picked archive off the main thread, then stores its configurations, or tells why nothing was stored. */
+    private fun importOvnZip(uri: Uri) {
+        lifecycleScope.launch {
+            val configs = withContext(Dispatchers.IO) {
+                openUriStream(uri)?.use { OvnImport.readZip(it) }
+            }
+            if (configs.isNullOrEmpty()) {
+                if (uri.scheme == "file" && Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2 &&
+                    checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    pendingOvnZipUri = uri
+                    storagePermissionLauncher.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                } else {
+                    toastError(R.string.ovn_import_only_ovpn_files)
+                }
+                return@launch
+            }
+            mainViewModel.onAction(
+                MainAction.ImportOvnConfigs(configs.map { MainAction.ImportOvnConfig(it.content, it.name) })
+            )
+        }
+    }
+
+    /**
+     * PattNG: the selected profile is not on this page; hand the locate request back to the main screen, which opens
+     * the page that holds it (or scrolls its own list) and highlights the selected row there.
+     */
+    private fun returnSelectedLocateToMain() {
+        setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_RETURN_LOCATE_SELECTED, true))
+        close()
+    }
+
     /** Stores every OpenVPN [uris] the user picked; a `file://` path on Android 7-12 needs the storage permission. */
     private fun importOvnUris(uris: List<Uri>) {
         if (uris.isEmpty()) return
         var stored = false
-        val fileUris = ArrayList<Uri>()
+        val retryUris = ArrayList<Uri>()
+        var rejected = false
         for (uri in uris) {
+            if (!OvnImport.isOvnName(ovnFileName(uri))) {
+                rejected = true
+                continue
+            }
             if (readAndImportOvn(uri)) {
                 stored = true
             } else if (uri.scheme == "file" && Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-                fileUris += uri
+                retryUris += uri
+            } else {
+                rejected = true
             }
         }
-        if (fileUris.isNotEmpty()) {
-            pendingOvnUris = fileUris
+        if (retryUris.isNotEmpty()) {
+            pendingOvnUris = retryUris
             storagePermissionLauncher.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE)
         } else if (!stored) {
-            toastError(R.string.toast_failure)
+            toastError(if (rejected) R.string.ovn_import_only_ovpn_files else R.string.toast_failure)
         }
     }
 
     private fun readAndImportOvn(uri: Uri): Boolean {
+        val file = ovnFileName(uri) ?: return false
+        if (!OvnImport.isOvnName(file)) return false
         val content = readUriText(uri)
         if (content.isNullOrBlank()) return false
-        mainViewModel.onAction(MainAction.ImportOvnConfig(content, ovnDisplayName(uri).orEmpty()))
+        if (OvnImport.acceptOvn(file, content) == null) return false
+        mainViewModel.onAction(MainAction.ImportOvnConfig(content, file.dropLast(5)))
         mainViewModel.onAction(MainAction.RefreshGroups)
         return true
     }
@@ -582,7 +691,7 @@ class OvnActivity : BaseComponentActivity() {
      * The name of the imported `.ovpn` file, its extension stripped: what the picker names the file, which the profile
      * takes as its name when the configuration names none, see [com.v2ray.ang.fmt.OvnFmt.remarks].
      */
-    private fun ovnDisplayName(uri: Uri): String? {
+    private fun ovnFileName(uri: Uri): String? {
         val name = if (uri.scheme == "file") {
             uri.path?.let { java.io.File(it).name }
         } else {
@@ -592,9 +701,7 @@ class OvnActivity : BaseComponentActivity() {
                 }
             }.getOrNull()
         } ?: uri.lastPathSegment
-        return name
-            ?.takeIf { it.isNotBlank() }
-            ?.let { if (it.endsWith(".ovpn", ignoreCase = true)) it.dropLast(5) else it }
+        return name?.takeIf { it.isNotBlank() }
     }
 
     private fun readUriText(uri: Uri): String? =
@@ -602,6 +709,14 @@ class OvnActivity : BaseComponentActivity() {
             .getOrNull()
             ?: if (uri.scheme == "file") {
                 runCatching { java.io.File(uri.path!!).readText() }.getOrNull()
+            } else {
+                null
+            }
+
+    private fun openUriStream(uri: Uri): java.io.InputStream? =
+        runCatching { contentResolver.openInputStream(uri) }.getOrNull()
+            ?: if (uri.scheme == "file") {
+                runCatching { java.io.FileInputStream(uri.path!!) }.getOrNull()
             } else {
                 null
             }
@@ -779,6 +894,7 @@ private fun OvnTopBar(
     onMenuClick: () -> Unit,
     onHomeClick: () -> Unit,
     onImportOvn: () -> Unit,
+    onImportOvnZip: () -> Unit,
     onMoreMenuAction: (OvnMoreAction) -> Unit,
 ) {
     var showMore by remember { mutableStateOf(false) }
@@ -823,6 +939,13 @@ private fun OvnTopBar(
                             onClick = {
                                 showImport = false
                                 onImportOvn()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.menu_item_import_config_ovpn_zip)) },
+                            onClick = {
+                                showImport = false
+                                onImportOvnZip()
                             }
                         )
                     }

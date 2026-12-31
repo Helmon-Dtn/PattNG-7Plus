@@ -96,6 +96,12 @@ sealed interface MainAction {
      */
     data class ImportOvnConfig(val configText: String, val name: String = "") : MainAction
 
+    /**
+     * PattNG: every OpenVPN configuration read from one imported zip, stored together as a batch so one refresh shows
+     * them all; an empty list is ignored.
+     */
+    data class ImportOvnConfigs(val configs: List<ImportOvnConfig>) : MainAction
+
     data class LocateHandled(val target: LocateTarget) : MainAction
     data object Exit : MainAction
 

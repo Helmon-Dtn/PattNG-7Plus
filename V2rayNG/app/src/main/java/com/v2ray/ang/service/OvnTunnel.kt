@@ -160,10 +160,10 @@ internal class OvnTunnel(
                 "--config", configFile.absolutePath,
             ).apply {
                 command().addAll(extraArgs)
-                if (credFile != null) {
-                    command().add("--auth-user-pass")
-                    command().add(credFile.absolutePath)
-                }
+                // PattNG: the saved pair is tried by the management answer below, never by --auth-user-pass <file>.
+                // With a file on the command line OpenVPN kept re-using the rejected pair (a wrong pair stored in the
+                // profile) even after the prompt supplied a corrected one; answering through the management interface
+                // keeps one path for both: first the saved pair, then whatever the prompt supplies.
                 command().add("--management-client")
                 command().add("--management")
                 command().add(sockPath.absolutePath)

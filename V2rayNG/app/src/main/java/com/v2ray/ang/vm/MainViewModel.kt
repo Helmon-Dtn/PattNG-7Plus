@@ -474,6 +474,7 @@ class MainViewModel(
             is MainAction.Search -> filterConfig(action.query)
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
             is MainAction.ImportOvnConfig -> importOvnConfig(action.configText, action.name)
+            is MainAction.ImportOvnConfigs -> importOvnConfigs(action.configs)
             MainAction.ImportClipboard -> importClipboardAsync()
             is MainAction.ShareClipboard -> {
                 AngConfigManager.share2Clipboard(app, action.guid)
@@ -826,22 +827,35 @@ class MainViewModel(
      * name, the [name] of the file it came from, or its remote host.
      */
     private fun importOvnConfig(configText: String, name: String) {
+        importOvnConfigs(listOf(MainAction.ImportOvnConfig(configText, name)))
+    }
+
+    /**
+     * PattNG: stores one batch of OpenVPN configurations - every configuration is saved before the single group
+     * refresh and the single success toast, so a zip's profiles appear together instead of one by one.
+     */
+    private fun importOvnConfigs(configs: List<MainAction.ImportOvnConfig>) {
+        if (configs.isEmpty()) return
         launchLoading {
             withContext(ioDispatcher) {
                 try {
-                    val guid = com.v2ray.ang.vm.ProfileEditorRepository().saveProfile(
-                        guid = "",
-                        type = com.v2ray.ang.enums.EConfigType.OPENVPN,
-                        raw = configText,
-                    ) { profile ->
-                        profile.subscriptionId = uiState.value.selectedGroupId
-                        com.v2ray.ang.fmt.OvnFmt.endpoint(configText)?.let { (host, port) ->
-                            profile.server = host
-                            profile.serverPort = port
+                    var stored = 0
+                    for (config in configs) {
+                        val guid = com.v2ray.ang.vm.ProfileEditorRepository().saveProfile(
+                            guid = "",
+                            type = com.v2ray.ang.enums.EConfigType.OPENVPN,
+                            raw = config.configText,
+                        ) { profile ->
+                            profile.subscriptionId = uiState.value.selectedGroupId
+                            com.v2ray.ang.fmt.OvnFmt.endpoint(config.configText)?.let { (host, port) ->
+                                profile.server = host
+                                profile.serverPort = port
+                            }
+                            profile.remarks = com.v2ray.ang.fmt.OvnFmt.remarks(config.configText, config.name)
                         }
-                        profile.remarks = com.v2ray.ang.fmt.OvnFmt.remarks(configText, name)
+                        if (guid != null) stored++
                     }
-                    if (guid != null) {
+                    if (stored > 0) {
                         setupGroupTab(forceRefresh = true)
                         toast(getString(R.string.toast_success))
                     } else {

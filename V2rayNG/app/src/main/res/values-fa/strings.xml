@@ -910,8 +910,9 @@
     <!-- PattNG-7Plus: the short bottom-bar word for the stopped state. -->
     <string name="connection_disconnected_short">قطع است</string>
     <string name="connection_connecting_short">در حال اتصال</string>
-    <string name="menu_item_import_config_ovpn">ایمپورت کانفیگ OpenVPN</string>
-    <string name="ovn_inactive_status">روی OpenVPN فعال نیست: %1$s</string>
+    <string name="menu_item_import_config_ovpn">افزودن کانفیگ OVPN</string>
+    <string name="menu_item_import_config_ovpn_zip">افزودن کانفیگ‌ها (.zip)</string>
+    <string name="ovn_import_only_ovpn_files">فقط فایل‌های کانفیگ .ovpn معتبر را می‌توان افزود.</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">هنوز کانفیگ OpenVPN اضافه نشده است. برای افزودن فایل .ovpn روی + بزنید.</string>
     <string name="ovn_empty_proxies">هنوز پروکسی آمادهای ندارید. یکی اضافه کنید تا در کانفیگهای OpenVPN از آن استفاده شود.</string>
@@ -939,5 +940,5 @@
     <string name="ovn_settings_tls13_summary">استفاده از TLS 1.3 را بهعنوان حداقل نسخه برای ارتباط با سرور اجبار میکند.</string>
     <string name="ovn_settings_seamless">تونل بیوقفه</string>
     <string name="ovn_settings_seamless_summary">در صورت مکث یا اتصال مجدد VPN اینترنت را مسدود میکند. برای اتصال مجدد بیپایان «تلاش مداوم» را فعال کنید.</string>
-    <string name="ovn_proxy_mode_blocked_message">OpenVPN فقط در حالت VPN کار می‌کند. برای استفاده از آن، حالت اجرا را در تنظیمات روی VPN بگذارید.</string>
+    <string name="ovn_proxy_mode_blocked_message">در حالت پراکسی پشتیبانی نمی‌شود</string>
 </resources>

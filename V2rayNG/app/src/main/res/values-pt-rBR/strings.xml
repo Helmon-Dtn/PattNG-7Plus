@@ -906,7 +906,8 @@
     <string name="action_more">Mais</string>
     <string name="action_clear">Limpar</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
-    <string name="ovn_inactive_status">Inativo no OpenVPN: %1$s</string>
+    <string name="menu_item_import_config_ovpn_zip">Importar configurações (.zip)</string>
+    <string name="ovn_import_only_ovpn_files">Somente arquivos de configuração .ovpn válidos podem ser importados.</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">Ainda não há configuração OpenVPN. Toque em + para importar um arquivo .ovpn.</string>
     <string name="ovn_empty_proxies">Ainda não há predefinição de proxy. Adicione uma para reutilizar nas configurações OpenVPN.</string>
@@ -934,5 +935,5 @@
     <string name="ovn_settings_tls13_summary">Força o uso de TLS 1.3 como versão mínima para se comunicar com o servidor.</string>
     <string name="ovn_settings_seamless">Túnel contínuo</string>
     <string name="ovn_settings_seamless_summary">Bloqueia a internet enquanto a VPN está pausada ou reconectando. Para reconexão infinita ative Tentar novamente continuamente.</string>
-    <string name="ovn_proxy_mode_blocked_message">O OpenVPN funciona apenas no modo VPN. Para usá-lo, altere o modo de execução para VPN nas configurações.</string>
+    <string name="ovn_proxy_mode_blocked_message">Não suportado no modo Proxy</string>
 </resources>

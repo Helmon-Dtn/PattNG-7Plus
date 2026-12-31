@@ -63,6 +63,7 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.fmt.OvnFmt
+import com.v2ray.ang.fmt.OvnImport
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.MmkvManager
@@ -105,8 +106,6 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     /** PattNG: whether this screen hands over to the TV screen, see [televisionDestination]. */
     private var forwardingToTv = false
-    /** PattNG: OpenVPN was tapped while the run mode is not VPN; the reason dialog is shown. */
-    private var ovnNeedsVpnMode by mutableStateOf(false)
 
     /**
      * PattNG: the TV screen, when the phone's main screen opens on a TV, as from the notification, after an import or
@@ -151,12 +150,18 @@ open class MainActivity : HelperBaseComponentActivity() {
         }
 
     protected val settingsActivityLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val restartService = SettingsChangeManager.consumeRestartService()
             val refreshGroups = SettingsChangeManager.consumeSetupGroupTab()
             mainViewModel.refreshUiSettings()
+            // PattNG: the selection may have been changed by the OpenVPN page (or its managers) while it was open.
+            mainViewModel.refreshSelectedGuid()
             if (refreshGroups) mainViewModel.onAction(MainAction.RefreshGroups)
             if (restartService) LauncherManager.restartService(this)
+            // PattNG: the OpenVPN page passed on the locate request because the selected profile is on this page.
+            if (result.data?.getBooleanExtra(OvnActivity.EXTRA_RETURN_LOCATE_SELECTED, false) == true) {
+                locateSelectedServer()
+            }
         }
 
     /** PattNG: the system document picker chose where the exported `.ovpn` file is written. */
@@ -185,6 +190,8 @@ open class MainActivity : HelperBaseComponentActivity() {
         super.onStart()
         // The service can have gone away while the screen was not shown, without a word if its process died.
         mainViewModel.onAction(MainAction.RefreshServiceState)
+        // PattNG: a profile picked on the OpenVPN page is the selected one; the main list must not keep the old stripe.
+        mainViewModel.refreshSelectedGuid()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -218,18 +225,6 @@ open class MainActivity : HelperBaseComponentActivity() {
                 mainViewModel.respondOvnAuth(username, password, rememberPw)
             },
         )
-        if (ovnNeedsVpnMode) {
-            AlertDialog(
-                onDismissRequest = { ovnNeedsVpnMode = false },
-                title = { Text(stringResource(R.string.title_open_vpn)) },
-                text = { Text(stringResource(R.string.ovn_proxy_mode_blocked_message)) },
-                confirmButton = {
-                    TextButton(onClick = { ovnNeedsVpnMode = false }) {
-                        Text(stringResource(R.string.action_ok))
-                    }
-                }
-            )
-        }
     }
 
     @Composable
@@ -250,7 +245,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainAction.ImportOvn -> importOvn()
             is MainAction.ImportManually -> importManually(action.type)
             MainAction.RestartService -> LauncherManager.restartServiceOrStart(this, ::requestServiceStart)
-            MainAction.LocateSelectedServer -> mainViewModel.triggerLocateSelectedServer()
+            MainAction.LocateSelectedServer -> locateSelectedServer()
             MainAction.Exit -> {
                 LauncherManager.stopService(this)
                 finishAndRemoveTask()
@@ -300,10 +295,31 @@ open class MainActivity : HelperBaseComponentActivity() {
         toastSuccess(R.string.toast_success)
     }
 
+    /**
+     * PattNG: "find selected" from the main screen. An OpenVPN profile lives on its own page and is kept out of this
+     * list, so the page is opened and asked to scroll to it; a profile of this list is found in its group as before.
+     */
+    private fun locateSelectedServer() {
+        val guid = MmkvManager.getSelectServer()
+        val profile = guid?.let { MmkvManager.decodeServerConfig(it) }
+        if (profile?.configType == EConfigType.OPENVPN) {
+            if (!SettingsManager.isVpnMode()) {
+                toast(R.string.ovn_proxy_mode_blocked_message)
+                return
+            }
+            settingsActivityLauncher.launch(
+                Intent(this, OvnActivity::class.java).putExtra(OvnActivity.EXTRA_LOCATE_SELECTED, true)
+            )
+        } else {
+            mainViewModel.triggerLocateSelectedServer()
+        }
+    }
+
     private fun navigateTo(destination: MainDestination) {
         // PattNG: an OpenVPN profile always needs its own VPN tunnel, so the page is entered only in VPN mode.
         if (destination == MainDestination.OpenVPN && !SettingsManager.isVpnMode()) {
-            ovnNeedsVpnMode = true
+            // The entry is greyed in proxy mode; tapping it only tells why, in the transient toast the app uses.
+            toast(R.string.ovn_proxy_mode_blocked_message)
             return
         }
         val intent = when (destination) {
@@ -417,6 +433,10 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun importOvn() {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
             type = "*/*"
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("application/x-openvpn-profile", "application/octet-stream", "text/plain")
+            )
             addCategory(Intent.CATEGORY_OPENABLE)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
@@ -446,21 +466,28 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun importOvnUris(uris: List<Uri>) {
         if (uris.isEmpty()) return
         var stored = false
-        val fileUris = ArrayList<Uri>()
+        val retryUris = ArrayList<Uri>()
+        var rejected = false
         for (uri in uris) {
+            if (!OvnImport.isOvnName(ovnFileName(uri))) {
+                rejected = true
+                continue
+            }
             if (readAndImportOvn(uri)) {
                 stored = true
             } else if (uri.scheme == "file" && Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-                fileUris += uri
+                retryUris += uri
+            } else {
+                rejected = true
             }
         }
         // A file manager may hand back a file:// path; on Android 7-12 reading it needs the
         // storage permission, which the picker does not grant. Request it once and retry.
-        if (fileUris.isNotEmpty()) {
-            pendingOvnUris = fileUris
+        if (retryUris.isNotEmpty()) {
+            pendingOvnUris = retryUris
             storagePermissionLauncher.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE)
         } else if (!stored) {
-            toastError(R.string.toast_failure)
+            toastError(if (rejected) R.string.ovn_import_only_ovpn_files else R.string.toast_failure)
         }
     }
 
@@ -478,14 +505,17 @@ open class MainActivity : HelperBaseComponentActivity() {
                 }
                 if (!stored) toastError(R.string.toast_failure)
             } else {
-                toastError(R.string.toast_failure)
+                toastError(R.string.ovn_import_only_ovpn_files)
             }
         }
 
     private fun readAndImportOvn(uri: Uri): Boolean {
+        val file = ovnFileName(uri) ?: return false
+        if (!OvnImport.isOvnName(file)) return false
         val content = readUriText(uri)
         if (content.isNullOrBlank()) return false
-        mainViewModel.onAction(MainAction.ImportOvnConfig(content, ovnDisplayName(uri).orEmpty()))
+        if (OvnImport.acceptOvn(file, content) == null) return false
+        mainViewModel.onAction(MainAction.ImportOvnConfig(content, file.dropLast(5)))
         return true
     }
 
@@ -493,7 +523,7 @@ open class MainActivity : HelperBaseComponentActivity() {
      * The name of the imported `.ovpn` file, its extension stripped: what the picker names the file, which the profile
      * takes as its name when the configuration names none, see [com.v2ray.ang.fmt.OvnFmt.remarks].
      */
-    private fun ovnDisplayName(uri: Uri): String? {
+    private fun ovnFileName(uri: Uri): String? {
         val name = if (uri.scheme == "file") {
             uri.path?.let { java.io.File(it).name }
         } else {
@@ -503,9 +533,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                 }
             }.getOrNull()
         } ?: uri.lastPathSegment
-        return name
-            ?.takeIf { it.isNotBlank() }
-            ?.let { if (it.endsWith(".ovpn", ignoreCase = true)) it.dropLast(5) else it }
+        return name?.takeIf { it.isNotBlank() }
     }
 
     private fun readUriText(uri: Uri): String? =
@@ -582,7 +610,6 @@ internal fun OvnCredentialPromptDialog(
     var rememberPw by remember(retry) { mutableStateOf(true) }
     var showLoader by remember { mutableStateOf(false) }
     val filled = username.isNotBlank() && password.isNotBlank()
-    val context = LocalContext.current
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -654,29 +681,6 @@ internal fun OvnCredentialPromptDialog(
                     )
                     TextButton(onClick = { showLoader = true }) {
                         Text(stringResource(R.string.acc_load_account))
-                    }
-                }
-                // PattNG: also keep the pair in the Account manager library, so other configs can load it.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Spacer(Modifier.weight(1f))
-                    TextButton(
-                        onClick = {
-                            val name = username.trim()
-                            if (name.isNotEmpty()) {
-                                val kept = MmkvManager.getSavedAccounts()
-                                    .filterNot { it.name.equals(name, ignoreCase = true) }
-                                MmkvManager.putSavedAccounts(
-                                    kept + SavedAccount(name = name, username = name, password = password)
-                                )
-                                context.toastSuccess(R.string.toast_success)
-                            }
-                        },
-                        enabled = username.isNotBlank(),
-                    ) {
-                        Text(stringResource(R.string.acc_save_account))
                     }
                 }
                 Button(

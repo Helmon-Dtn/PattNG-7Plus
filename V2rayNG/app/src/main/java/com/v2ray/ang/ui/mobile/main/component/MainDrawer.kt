@@ -64,7 +64,12 @@ internal val drawerItems = primaryDrawerItems + listOf(
 )
 
 @Composable
-fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
+fun MainDrawerContent(
+    drawerState: DrawerState,
+    onNavigate: (MainDestination) -> Unit,
+    /** PattNG: false in proxy mode, where the OpenVPN item is greyed; it still answers a tap with the reason. */
+    ovnEnabled: Boolean = true,
+) {
     val drawerScrollState = rememberScrollState()
 
     ModalDrawerSheet(
@@ -110,6 +115,14 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     selected = false,
                     onClick = { onNavigate(item) },
                     icon = { Icon(painterResource(item.iconRes), contentDescription = null) },
+                    colors = if (item == MainDestination.OpenVPN && !ovnEnabled) {
+                        NavigationDrawerItemDefaults.colors(
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        )
+                    } else {
+                        NavigationDrawerItemDefaults.colors()
+                    },
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                 )
             }

@@ -907,7 +907,8 @@
     <string name="action_clear">روفتن</string>
     <string name="connection_connected_tv">منپیز هڌ</string>
     <string name="menu_item_import_config_ovpn">Import OVPN Config</string>
-    <string name="ovn_inactive_status">روی OpenVPN فعال نی: %1$s</string>
+    <string name="menu_item_import_config_ovpn_zip">افزودن کانفیگ‌ها (.zip)</string>
+    <string name="ovn_import_only_ovpn_files">فقط فایل‌های کانفیگ .ovpn معتبر ره می‌تون افزود.</string>
     <string name="title_open_vpn">OpenVPN</string>
     <string name="ovn_empty_hint">هنوز هیچ کانفیگ OpenVPN نهاده. برای اینکه فایل .ovpn اضافه بوکند روی + بزنین.</string>
     <string name="ovn_empty_proxies">هنوز هیچ پروکسی نهاده. اوکه بخای تو کانفیگهای OpenVPN وشه کار بوکنت یه دونه اضافه بوکون.</string>
@@ -935,5 +936,5 @@
     <string name="ovn_settings_tls13_summary">استفاده از TLS 1.3 ره به وه موقه کمینه وه خاطر ارتباط با سرور اجبار بوکند.</string>
     <string name="ovn_settings_seamless">تونل بیوقفه</string>
     <string name="ovn_settings_seamless_summary">ایکه VPN مکث یا اتصال دوباره بوکنت اینترنت ره بلوک بوکند. وه خاطر اتصال دوباره بیپایان تلاش مداوم ره فعال بوکونید.</string>
-    <string name="ovn_proxy_mode_blocked_message">OpenVPN فقط تو حالت VPN کار موکونه. وه خاطر استفاده، تو تنظیمات حالت اجرا ره روی VPN بذارید.</string>
+    <string name="ovn_proxy_mode_blocked_message">تو حالت پراکسی پشتیبانی نمی‌شه</string>
 </resources>

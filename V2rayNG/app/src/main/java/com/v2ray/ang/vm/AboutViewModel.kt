@@ -11,7 +11,8 @@ class AboutViewModel(application: Application) : BaseViewModel(application) {
 
     val versionText: String by lazy {
         val libVersion = CoreNativeManager.getLibVersion()
-        "v${BuildConfig.VERSION_NAME} ($libVersion)"
+        val versionName = BuildConfig.VERSION_NAME.removePrefix("v")
+        "v$versionName ($libVersion)"
     }
 
     val appIdText: String = BuildConfig.APPLICATION_ID

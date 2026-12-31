@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -429,9 +430,15 @@ internal fun ServerListItem(
                 if (isSelected) {
                     val top = 10.dp.toPx()
                     val bottom = size.height - 10.dp.toPx()
+                    // PattNG: the stripe sits at the start edge, so in RTL it is on the right, away from the scrollbar.
+                    val left = if (layoutDirection == LayoutDirection.Rtl) {
+                        size.width - 10.dp.toPx()
+                    } else {
+                        6.dp.toPx()
+                    }
                     drawRect(
                         color = stripeColor,
-                        topLeft = Offset(6.dp.toPx(), top),
+                        topLeft = Offset(left, top),
                         size = Size(4.dp.toPx(), bottom - top)
                     )
                 }

@@ -37,6 +37,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.toastError
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
@@ -75,6 +77,9 @@ fun MainScreen(
     }
 
     val isDarkTheme = LocalDarkTheme.current
+    // PattNG: OpenVPN is only possible in VPN mode; in proxy mode its entries are greyed and a tap only explains why.
+    val settingsRevision by MmkvManager.rememberSettingsRevision()
+    val ovnEnabled = remember(settingsRevision) { SettingsManager.isVpnMode() }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showSearch by rememberSaveable { mutableStateOf(false) }
@@ -174,6 +179,7 @@ fun MainScreen(
         drawerContent = {
             MainDrawerContent(
                 drawerState = drawerState,
+                ovnEnabled = ovnEnabled,
                 onNavigate = { route ->
                     scope.launch { drawerState.close() }
                     onNavigate(route)
@@ -187,6 +193,7 @@ fun MainScreen(
                 Column {
                 MainTopBar(
                     isLoading = isLoading,
+                    ovnEnabled = ovnEnabled,
                     showSearch = showSearch,
                     searchQuery = searchQuery,
                     onSearchQueryChange = { onAction(MainAction.Search(it)) },
