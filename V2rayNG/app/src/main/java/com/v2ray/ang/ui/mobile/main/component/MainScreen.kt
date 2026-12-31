@@ -196,7 +196,7 @@ fun MainScreen(
                     },
                     onSearchToggle = { show: Boolean -> showSearch = show },
                     onMenuClick = { scope.launch { drawerState.open() } },
-                    onDonateClick = { showDonate = true },
+                    onOpenVpnClick = { onNavigate(MainDestination.OpenVPN) },
                     onAction = onAction,
                     onMoreMenuAction = { action ->
                         when (action) {

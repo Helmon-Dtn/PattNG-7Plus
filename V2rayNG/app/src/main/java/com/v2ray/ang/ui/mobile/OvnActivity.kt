@@ -81,6 +81,7 @@ import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.fmt.OvnFmt
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
@@ -160,9 +161,19 @@ class OvnActivity : BaseComponentActivity() {
             if (restartService || selectedSaved) LauncherManager.restartService(this)
         }
 
-    /** Launcher of the OpenVPN drawers' destinations; nothing to consume on return, the list re-reads by its own revision. */
+    /**
+     * PattNG: launcher of the OpenVPN drawers' destinations. Like the main screen's settings launcher, the screen on
+     * return takes the pending restart/refresh flags and re-reads the UI settings, so a shared setting changed in the
+     * OpenVPN settings (speed display, delete confirmation, ...) applies at once.
+     */
     private val managerLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val restartService = SettingsChangeManager.consumeRestartService()
+            val refreshGroups = SettingsChangeManager.consumeSetupGroupTab()
+            mainViewModel.refreshUiSettings()
+            if (refreshGroups) mainViewModel.onAction(MainAction.RefreshGroups)
+            if (restartService) LauncherManager.restartService(this)
+        }
 
     private var pendingOvnUris: List<Uri> = emptyList()
 
@@ -218,7 +229,7 @@ class OvnActivity : BaseComponentActivity() {
                 }
         }
 
-        var shareTarget by remember { mutableStateOf<Pair<String, ProfileItem>?>(null) }
+        var shareTarget by remember { mutableStateOf<Triple<String, ProfileItem, Boolean>?>(null) }
         var deleteTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
         var confirmDeleteAll by remember { mutableStateOf(false) }
 
@@ -226,8 +237,9 @@ class OvnActivity : BaseComponentActivity() {
         val rowActions = com.v2ray.ang.ui.mobile.main.component.ServerRowActions(
             select = { guid -> selectServer(guid) },
             edit = { guid, profile -> editServer(guid, profile) },
-            share = { guid, profile -> shareTarget = guid to profile },
-            more = { guid, profile -> shareTarget = guid to profile },
+            // PattNG: the share icon offers only the .ovpn export; the full menu (with edit and delete) is the "more".
+            share = { guid, profile -> shareTarget = Triple(guid, profile, false) },
+            more = { guid, profile -> shareTarget = Triple(guid, profile, true) },
             remove = { guid, name ->
                 if (uiState.confirmRemove) deleteTarget = guid to name else deleteServer(guid)
             },
@@ -327,7 +339,7 @@ class OvnActivity : BaseComponentActivity() {
             ShareMethodDialog(
                 guid = shareRow.first,
                 profile = shareRow.second,
-                more = true,
+                more = shareRow.third,
                 onDismiss = { shareTarget = null },
                 onAction = onOvnAction,
                 onRemove = { guid, name ->
@@ -730,6 +742,7 @@ private fun OvnTopBar(
     onMoreMenuAction: (OvnMoreAction) -> Unit,
 ) {
     var showMore by remember { mutableStateOf(false) }
+    var showImport by remember { mutableStateOf(false) }
     AppTopBar(
         title = stringResource(R.string.title_open_vpn),
         onBackClick = onHomeClick,
@@ -752,15 +765,27 @@ private fun OvnTopBar(
         },
         actions = {
             if (!showSearch) {
-                IconButton(onClick = { onSearchToggle(true) }) {
-                    Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = stringResource(R.string.acc_search))
-                }
+                // PattNG: the same order as the main screen's toolbar: the home icon first, then search, add, more.
                 IconButton(onClick = onHomeClick) {
                     Icon(painterResource(R.drawable.ic_home_24dp), contentDescription = stringResource(R.string.ovn_home))
                 }
-                // PattNG: the "+" imports an .ovpn file.
-                IconButton(onClick = onImportOvn) {
-                    Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add))
+                IconButton(onClick = { onSearchToggle(true) }) {
+                    Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = stringResource(R.string.acc_search))
+                }
+                // PattNG: the "+" opens a small list whose only item imports an .ovpn file, instead of picking at once.
+                Box(Modifier.wrapContentSize(Alignment.TopEnd)) {
+                    IconButton(onClick = { showImport = true }) {
+                        Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add))
+                    }
+                    DropdownMenu(expanded = showImport, onDismissRequest = { showImport = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.menu_item_import_config_ovpn)) },
+                            onClick = {
+                                showImport = false
+                                onImportOvn()
+                            }
+                        )
+                    }
                 }
                 Box(Modifier.wrapContentSize(Alignment.TopEnd)) {
                     IconButton(onClick = { showMore = true }) {

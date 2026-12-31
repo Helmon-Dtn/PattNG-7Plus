@@ -2,18 +2,25 @@ package com.v2ray.ang.ui.mobile
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,6 +35,7 @@ import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.PreferenceGroupHeader
 import com.v2ray.ang.ui.mobile.compose.SettingsListItem
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
+import com.v2ray.ang.ui.mobile.compose.ThemeManager
 
 /**
  * PattNG: the OpenVPN settings, opened from the OpenVPN page's drawer. It holds the shared UI settings (five of them;
@@ -54,6 +62,11 @@ class OvnSettingsActivity : BaseComponentActivity() {
         var ovnTimeout by rememberMmkvString(AppConfig.PREF_OVN_CONNECT_TIMEOUT, "60")
         var ovnTls13 by rememberMmkvBool(AppConfig.PREF_OVN_TLS13, false)
         var ovnSeamless by rememberMmkvBool(AppConfig.PREF_OVN_SEAMLESS, false)
+        LaunchedEffect(dynamicColorSupported) {
+            if (!dynamicColorSupported && dynamicColor) {
+                dynamicColor = false
+            }
+        }
 
         val languageEntries = Language.languageEntries
         val languageValues = Language.languageValues
@@ -80,6 +93,19 @@ class OvnSettingsActivity : BaseComponentActivity() {
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
             ) {
+                // PattNG: the coloured OpenVPN logo heads the settings page, in the brand's own colours.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_openvpn_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(88.dp)
+                    )
+                }
                 PreferenceGroupHeader(stringResource(R.string.ovn_ui_settings))
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_speed_enabled),
@@ -97,21 +123,30 @@ class OvnSettingsActivity : BaseComponentActivity() {
                     summary = stringResource(R.string.summary_pref_dynamic_color),
                     checked = dynamicColor,
                     enabled = dynamicColorSupported,
-                    onCheckedChange = { dynamicColor = it }
+                    onCheckedChange = {
+                        dynamicColor = it
+                        ThemeManager.setDynamicColorEnabled(it)
+                    }
                 )
                 SettingsListItem(
                     title = stringResource(R.string.title_language),
                     entries = languageEntries,
                     values = languageValues,
                     selectedValue = language,
-                    onSelected = { value -> AppLocaleManager.setApplicationLanguage(value) }
+                    onSelected = { value ->
+                        language = value
+                        AppLocaleManager.setApplicationLanguage(value)
+                    }
                 )
                 SettingsListItem(
                     title = stringResource(R.string.title_pref_ui_mode_night),
                     entries = uiModeNightEntries,
                     values = uiModeNightValues,
                     selectedValue = uiModeNight,
-                    onSelected = { uiModeNight = it }
+                    onSelected = {
+                        uiModeNight = it
+                        ThemeManager.setThemeMode(it)
+                    }
                 )
 
                 PreferenceGroupHeader(stringResource(R.string.ovn_vpn_settings))
