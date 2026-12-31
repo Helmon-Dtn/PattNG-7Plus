@@ -2,13 +2,9 @@ package com.v2ray.ang.ui.mobile
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -93,19 +87,6 @@ class OvnSettingsActivity : BaseComponentActivity() {
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
             ) {
-                // PattNG: the coloured OpenVPN logo heads the settings page, in the brand's own colours.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_openvpn_logo),
-                        contentDescription = null,
-                        modifier = Modifier.size(88.dp)
-                    )
-                }
                 PreferenceGroupHeader(stringResource(R.string.ovn_ui_settings))
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_speed_enabled),
