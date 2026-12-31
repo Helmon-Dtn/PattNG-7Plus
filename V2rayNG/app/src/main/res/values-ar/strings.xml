@@ -930,7 +930,7 @@
     <string name="ovn_empty_accounts">لا يوجد حساب محفوظ بعد. أضف واحداً لاستخدامه عند طلب إعداد تسجيل الدخول.</string>
     <string name="ovn_no_saved_proxies">لا توجد بروكسيات محفوظة بعد</string>
     <string name="ovn_title_proxies">بروكسيات جاهزة</string>
-    <string name="ovn_export_all">تصدير الإعدادات (.ovpn)</string>
+    <string name="ovn_export_all">تصدير الإعدادات (.zip)</string>
     <string name="ovn_home">العودة إلى الشاشة الرئيسية</string>
     <string name="ovn_settings_title">إعدادات OpenVPN</string>
     <string name="ovn_ui_settings">إعدادات الواجهة</string>

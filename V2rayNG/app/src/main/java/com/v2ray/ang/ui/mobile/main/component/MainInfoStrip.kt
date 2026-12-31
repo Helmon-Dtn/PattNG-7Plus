@@ -45,7 +45,9 @@ import com.v2ray.ang.ui.mobile.main.MainStatus
 fun MainInfoStrip(
     status: MainStatus,
     onAction: (MainAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** PattNG: the OpenVPN page sorts its own list by test results in place of the main list's subscription update. */
+    sortByTestResults: Boolean = false
 ) {
     val stateLine = when (status) {
         MainStatus.Disconnected -> stringResource(R.string.connection_disconnected_short)
@@ -143,12 +145,22 @@ fun MainInfoStrip(
                     modifier = Modifier.size(20.dp)
                 )
             }
-            IconButton(onClick = { onAction(MainAction.UpdateSubscriptions) }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_refresh_24dp),
-                    contentDescription = stringResource(R.string.title_sub_update),
-                    modifier = Modifier.size(20.dp)
-                )
+            if (sortByTestResults) {
+                IconButton(onClick = { onAction(MainAction.SortByTestResults) }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_sort_by_test_24dp),
+                        contentDescription = stringResource(R.string.title_sort_by_test_results),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            } else {
+                IconButton(onClick = { onAction(MainAction.UpdateSubscriptions) }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_refresh_24dp),
+                        contentDescription = stringResource(R.string.title_sub_update),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

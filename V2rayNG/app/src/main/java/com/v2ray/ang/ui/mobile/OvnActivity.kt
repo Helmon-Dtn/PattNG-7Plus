@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
@@ -96,7 +97,11 @@ import com.v2ray.ang.ui.mobile.server.ServerOvnActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.MainViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /**
  * PattNG: the dedicated OpenVPN section, opened from the main drawer's "OpenVPN" entry as a page sliding in from the
@@ -134,20 +139,16 @@ class OvnActivity : BaseComponentActivity() {
             importOvnUris(uris)
         }
 
-    /** The queue of the bulk export, one `.ovpn` picked at a time, see [exportAllOvn] and [exportNextOvn]. */
-    private var exportQueue: MutableList<Pair<String, String>> = mutableListOf()
     private var pendingExportGuid: String? = null
     private val exportOvnLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-            if (uri == null) {
-                // PattNG: a cancelled picker ends the whole bulk export; asking for the next file right after a
-                // back press made the page loop on the picker.
-                pendingExportGuid = null
-                exportQueue.clear()
-            } else {
-                writeExportOvn(uri)
-                exportNextOvn()
-            }
+            if (uri != null) writeExportOvn(uri) else pendingExportGuid = null
+        }
+
+    /** PattNG: the bulk export picks one zip file once, instead of asking for a save for every single profile. */
+    private val exportAllOvnLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+            if (uri != null) writeExportAllOvnZip(uri)
         }
 
     private val profileEditorLauncher =
@@ -289,7 +290,7 @@ class OvnActivity : BaseComponentActivity() {
                                 }
                             },
                         )
-                        MainInfoStrip(status = status, onAction = onOvnAction)
+                        MainInfoStrip(status = status, onAction = onOvnAction, sortByTestResults = true)
                     }
                 },
                 floatingActionButton = {},
@@ -425,6 +426,7 @@ class OvnActivity : BaseComponentActivity() {
             // main list's Xray profiles; the results land in the OpenVPN list as they arrive.
             MainAction.TestRealAllServers -> mainViewModel.testAllOvnRealPing()
             MainAction.TestAllServers -> mainViewModel.testAllOvnRealPing(onlyTcp = true)
+            MainAction.SortByTestResults -> mainViewModel.sortOvnByTestResults()
             else -> mainViewModel.onAction(action)
         }
     }
@@ -617,25 +619,55 @@ class OvnActivity : BaseComponentActivity() {
     private fun exportOvn(guid: String) {
         val profile = MmkvManager.decodeServerConfig(guid) ?: return
         if (profile.configType != EConfigType.OPENVPN) return
-        val suggested = profile.remarks.ifBlank { "OpenVPN" }.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".ovpn"
+        val suggested = ovnFileName(profile.remarks) + ".ovpn"
         pendingExportGuid = guid
-        exportQueue = mutableListOf()
         exportOvnLauncher.launch(suggested)
     }
 
-    /** PattNG: exports every OpenVPN profile as its `.ovpn` file, one document picker at a time. */
+    /** PattNG: exports every OpenVPN profile as its `.ovpn` entry inside one zip file, with a single document picker. */
     private fun exportAllOvn() {
-        exportQueue = ovnGuiProfilePairs().map { (guid, profile) ->
-            guid to (profile.remarks.ifBlank { "OpenVPN" }.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".ovpn")
-        }.toMutableList()
-        exportNextOvn()
+        if (ovnGuiProfilePairs().isEmpty()) {
+            toastError(R.string.toast_failure)
+            return
+        }
+        exportAllOvnLauncher.launch("PattNG-OpenVPN.zip")
     }
 
-    private fun exportNextOvn() {
-        if (exportQueue.isEmpty()) return
-        val (guid, name) = exportQueue.removeAt(0)
-        pendingExportGuid = guid
-        exportOvnLauncher.launch(name)
+    /** A file name safe for every document provider: letters, digits, dot, dash and underscore only. */
+    private fun ovnFileName(remarks: String): String =
+        remarks.ifBlank { "OpenVPN" }.replace(Regex("[^A-Za-z0-9._-]"), "_").take(64).ifBlank { "OpenVPN" }
+
+    /** Writes the zip holding one credential-free `.ovpn` per OpenVPN profile, names made unique. */
+    private fun writeExportAllOvnZip(uri: Uri) {
+        val pairs = ovnGuiProfilePairs()
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    val out = contentResolver.openOutputStream(uri) ?: return@withContext false
+                    ZipOutputStream(out).use { zip ->
+                        val used = mutableSetOf<String>()
+                        for ((guid, profile) in pairs) {
+                            val raw = MmkvManager.decodeServerRaw(guid) ?: continue
+                            val base = ovnFileName(profile.remarks)
+                            var name = "$base.ovpn"
+                            var n = 2
+                            while (!used.add(name.lowercase())) {
+                                name = "${base}_$n.ovpn"
+                                n++
+                            }
+                            zip.putNextEntry(ZipEntry(name))
+                            zip.write(OvnFmt.withoutCredentials(raw).toByteArray(Charsets.UTF_8))
+                            zip.closeEntry()
+                        }
+                    }
+                    true
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "Failed to export .ovpn zip", e)
+                    false
+                }
+            }
+            if (ok) toastSuccess(R.string.toast_success) else toastError(R.string.toast_failure)
+        }
     }
 
     /** Writes the raw `.ovpn` of the profile named by [uri]'s picked file; failure is told, never silent. */

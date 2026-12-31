@@ -921,7 +921,7 @@
     <string name="ovn_empty_accounts">Ainda não há conta salva. Adicione uma para reutilizar quando uma configuração pedir login.</string>
     <string name="ovn_no_saved_proxies">Ainda não há proxies salvas</string>
     <string name="ovn_title_proxies">Predefinições de proxy</string>
-    <string name="ovn_export_all">Exportar configurações (.ovpn)</string>
+    <string name="ovn_export_all">Exportar configurações (.zip)</string>
     <string name="ovn_home">Voltar para a tela principal</string>
     <string name="ovn_settings_title">Configurações do OpenVPN</string>
     <string name="ovn_ui_settings">Configurações de interface</string>

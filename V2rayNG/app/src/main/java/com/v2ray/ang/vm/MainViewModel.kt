@@ -1304,14 +1304,41 @@ class MainViewModel(
     }
 
     private fun onTestsFinished(requestId: String, cancelled: Boolean = false) {
-        if (testRequests.completeBulk(requestId) == null) return
+        val finished = testRequests.bulk?.takeIf { it.id == requestId } ?: return
+        testRequests.completeBulk(requestId)
         // The service may have saved results that the UI hasn't flushed yet.
         if (cancelled) cancelPendingTestResults()
         resetTestStatus()
+        // PattNG: the service's after-test housekeeping only covers a stored subscription; the OpenVPN page's own
+        // list has none, so its two "after test" settings (remove failed, sort by result) are applied here.
+        if (!cancelled && finished.groupId == OVN_GROUP_ID) finishOvnBulkTest()
         refreshOvnServers()
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
+        }
+    }
+
+    /**
+     * PattNG: the OpenVPN page's own after-test settings — the failed profiles of its list removed and/or the list
+     * ordered by delay, as the test service does for a stored subscription.
+     */
+    private fun finishOvnBulkTest() {
+        val guids = _ovnServers.value.map { it.guid }
+        if (guids.isEmpty()) return
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)) {
+            val failed = guids.filter { guid -> (decodeAffiliationInfo(guid)?.testDelayMillis ?: 0L) < 0L }
+            for (guid in failed) {
+                if (!removeServer(guid)) {
+                    LogUtil.e(AppConfig.TAG, "Failed to remove the invalid OpenVPN profile $guid")
+                }
+            }
+            if (failed.isNotEmpty()) {
+                _uiState.update { it.copy(selectedGuid = getSelectServer()) }
+            }
+        }
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)) {
+            sortOvnByTestResults()
         }
     }
 

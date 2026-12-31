@@ -922,7 +922,7 @@
     <string name="ovn_empty_accounts">هنوز هیچ حساب پونده نهاده. اوکه کانفیگ ای ورود خواست ای دونه اضافه بوکون.</string>
     <string name="ovn_no_saved_proxies">هنوز هیچ پروکسی پونده نهاده</string>
     <string name="ovn_title_proxies">پروکسیهای آماده</string>
-    <string name="ovn_export_all">خروجی گرفتن کانفیگها (.ovpn)</string>
+    <string name="ovn_export_all">خروجی گرفتن کانفیگها (.zip)</string>
     <string name="ovn_home">گرتن به سحر اصلی</string>
     <string name="ovn_settings_title">تنظیمات OpenVPN</string>
     <string name="ovn_ui_settings">تنظیمات رابط کاربری</string>

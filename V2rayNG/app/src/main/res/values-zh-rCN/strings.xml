@@ -920,7 +920,7 @@
     <string name="ovn_empty_accounts">还没有保存的账号。添加一个，以便配置要求登录时使用。</string>
     <string name="ovn_no_saved_proxies">还没有保存的代理</string>
     <string name="ovn_title_proxies">代理预设</string>
-    <string name="ovn_export_all">导出配置 (.ovpn)</string>
+    <string name="ovn_export_all">导出配置 (.zip)</string>
     <string name="ovn_home">返回主屏幕</string>
     <string name="ovn_settings_title">OpenVPN 设置</string>
     <string name="ovn_ui_settings">界面设置</string>

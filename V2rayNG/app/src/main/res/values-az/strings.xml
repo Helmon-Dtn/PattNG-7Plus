@@ -924,7 +924,7 @@
     <string name="ovn_empty_accounts">Hələ hesab yoxdur. Konfiq giriş istəyəndə istifadə etmək üçün birini əlavə edin.</string>
     <string name="ovn_no_saved_proxies">Hələ saxlanılmış proksi yoxdur</string>
     <string name="ovn_title_proxies">Hazır proksilər</string>
-    <string name="ovn_export_all">Konfiqləri ixrac et (.ovpn)</string>
+    <string name="ovn_export_all">Konfiqləri ixrac et (.zip)</string>
     <string name="ovn_home">Əsas ekrana qayıt</string>
     <string name="ovn_settings_title">OpenVPN tənzimləmələri</string>
     <string name="ovn_ui_settings">İnterfeys tənzimləmələri</string>
