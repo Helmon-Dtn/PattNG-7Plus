@@ -139,8 +139,15 @@ class OvnActivity : BaseComponentActivity() {
     private var pendingExportGuid: String? = null
     private val exportOvnLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-            if (uri != null) writeExportOvn(uri)
-            exportNextOvn()
+            if (uri == null) {
+                // PattNG: a cancelled picker ends the whole bulk export; asking for the next file right after a
+                // back press made the page loop on the picker.
+                pendingExportGuid = null
+                exportQueue.clear()
+            } else {
+                writeExportOvn(uri)
+                exportNextOvn()
+            }
         }
 
     private val profileEditorLauncher =

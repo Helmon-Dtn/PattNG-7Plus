@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.mobile
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,11 +14,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.enums.Language
@@ -26,10 +30,15 @@ import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
 import com.v2ray.ang.handler.MmkvManager.rememberMmkvString
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
+import com.v2ray.ang.ui.mobile.compose.CollapsiblePreferenceGroupHeader
+import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.PreferenceGroupHeader
+import com.v2ray.ang.ui.mobile.compose.SettingsEditItem
 import com.v2ray.ang.ui.mobile.compose.SettingsListItem
+import com.v2ray.ang.ui.mobile.compose.SettingsMenuItem
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
+import com.v2ray.ang.vm.SettingsViewModel
 
 /**
  * PattNG: the OpenVPN settings, opened from the OpenVPN page's drawer. It holds the shared UI settings (five of them;
@@ -38,9 +47,13 @@ import com.v2ray.ang.ui.mobile.compose.ThemeManager
  */
 class OvnSettingsActivity : BaseComponentActivity() {
 
+    private val viewModel: SettingsViewModel by viewModels()
+
     @Composable
     override fun ScreenContent() {
         BackHandler { finish() }
+        LaunchedEffect(Unit) { viewModel.refreshSystemVpnSettingsAvailability() }
+        val systemVpnSettingsAvailable by viewModel.systemVpnSettingsAvailable.collectAsStateWithLifecycle()
 
         // Shared UI settings, the same values the main settings read and write.
         var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, false)
@@ -56,6 +69,15 @@ class OvnSettingsActivity : BaseComponentActivity() {
         var ovnTimeout by rememberMmkvString(AppConfig.PREF_OVN_CONNECT_TIMEOUT, "60")
         var ovnTls13 by rememberMmkvBool(AppConfig.PREF_OVN_TLS13, false)
         var ovnSeamless by rememberMmkvBool(AppConfig.PREF_OVN_SEAMLESS, false)
+
+        // Shared advanced settings, the same values the main settings page reads and writes.
+        var advancedExpanded by rememberSaveable { mutableStateOf(true) }
+        var isBooted by rememberMmkvBool(AppConfig.PREF_IS_BOOTED, false)
+        var delayTestUrl by rememberMmkvString(AppConfig.PREF_DELAY_TEST_URL, "")
+        var realPingConcurrency by rememberMmkvString(AppConfig.PREF_REAL_PING_CONCURRENCY, "16")
+        var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
+        var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
+        var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)
         LaunchedEffect(dynamicColorSupported) {
             if (!dynamicColorSupported && dynamicColor) {
                 dynamicColor = false
@@ -166,6 +188,56 @@ class OvnSettingsActivity : BaseComponentActivity() {
                     selectedValue = vpnBypassLan,
                     onSelected = { vpnBypassLan = it }
                 )
+
+                CollapsiblePreferenceGroupHeader(
+                    title = stringResource(R.string.title_advanced),
+                    expanded = advancedExpanded,
+                    onExpandedChange = { advancedExpanded = it }
+                )
+                if (advancedExpanded) {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.title_pref_is_booted),
+                        summary = stringResource(R.string.summary_pref_is_booted),
+                        checked = isBooted,
+                        onCheckedChange = { isBooted = it }
+                    )
+                    if (systemVpnSettingsAvailable) {
+                        SettingsMenuItem(
+                            title = stringResource(R.string.title_system_vpn_settings),
+                            subtitle = stringResource(R.string.summary_system_vpn_settings),
+                            onClick = { viewModel.openSystemVpnSettings(this@OvnSettingsActivity) }
+                        )
+                    }
+                    SettingsEditItem(
+                        title = stringResource(R.string.title_pref_delay_test_url),
+                        value = delayTestUrl,
+                        onValueChanged = { delayTestUrl = it }
+                    )
+                    SettingsEditItem(
+                        title = stringResource(R.string.title_pref_real_ping_concurrency),
+                        value = realPingConcurrency,
+                        keyboardNumber = true,
+                        onValueChanged = { realPingConcurrency = it }
+                    )
+                    SettingsEditItem(
+                        title = stringResource(R.string.title_pref_ip_api_url),
+                        value = ipApiUrl,
+                        onValueChanged = { ipApiUrl = it }
+                    )
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.title_pref_auto_remove_invalid_after_test),
+                        summary = stringResource(R.string.summary_pref_auto_remove_invalid_after_test),
+                        checked = autoRemoveInvalidAfterTest,
+                        onCheckedChange = { autoRemoveInvalidAfterTest = it }
+                    )
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.title_pref_auto_sort_after_test),
+                        summary = stringResource(R.string.summary_pref_auto_sort_after_test),
+                        checked = autoSortAfterTest,
+                        onCheckedChange = { autoSortAfterTest = it }
+                    )
+                }
+                NavigationBarsSpacer()
             }
         }
     }

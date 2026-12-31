@@ -78,6 +78,16 @@ internal fun shownInMainList(configType: EConfigType): Boolean = configType != E
 /** PattNG: the bulk-test owner id of the OpenVPN page's own list; it is no stored group. */
 internal const val OVN_GROUP_ID = "__ovn__"
 
+/**
+ * PattNG: the OpenVPN list's order kept by its last sort, [savedOrder] holding the guids fastest first. Profiles
+ * not in it stay after them in their stored order; with no saved order the list stays as stored.
+ */
+internal fun applyOvnOrder(guids: List<String>, savedOrder: List<String>): List<String> {
+    if (savedOrder.isEmpty()) return guids
+    val index = savedOrder.withIndex().associate { it.value to it.index }
+    return guids.sortedBy { index[it] ?: Int.MAX_VALUE }
+}
+
 private fun applyTestDelayResults(
     servers: List<ServersCache>,
     updates: Map<String, Long>,
@@ -104,6 +114,14 @@ private fun applyTestDelayResultsToRows(
 
 /** PattNG: the running OpenVPN server asked for credentials; [retry] when a previous answer was rejected. */
 data class OvnAuthRequest(val retry: Boolean)
+
+/**
+ * PattNG: the running tunnel's credential ask, shared by every screen's ViewModel (the main screen and the OpenVPN
+ * page each have one), so answering on one screen closes the prompt on the other.
+ */
+internal object OvnAuthPrompt {
+    val request: MutableStateFlow<OvnAuthRequest?> = MutableStateFlow(null)
+}
 
 class MainViewModel(
     application: Application,
@@ -136,8 +154,8 @@ class MainViewModel(
     val status: StateFlow<MainStatus> = _status.asStateFlow()
 
     // ---------- OpenVPN credentials ----------
-    private val _ovnAuthRequest = MutableStateFlow<OvnAuthRequest?>(null)
-    val ovnAuthRequest: StateFlow<OvnAuthRequest?> = _ovnAuthRequest.asStateFlow()
+    // PattNG: shared with the main screen's ViewModel, see OvnAuthPrompt. Answered on either screen, gone on both.
+    val ovnAuthRequest: StateFlow<OvnAuthRequest?> = OvnAuthPrompt.request
 
     // ---------- OpenVPN page list ----------
     /**
@@ -304,21 +322,21 @@ class MainViewModel(
             }
 
             is MainServiceEvent.OvnAuthRequested -> {
-                _ovnAuthRequest.value = OvnAuthRequest(retry = event.retry)
+                OvnAuthPrompt.request.value = OvnAuthRequest(retry = event.retry)
             }
         }
     }
 
     /** PattNG: the credentials the running OpenVPN server asked for, supplied to it. */
     fun respondOvnAuth(username: String, password: String, remember: Boolean) {
-        _ovnAuthRequest.value = null
+        OvnAuthPrompt.request.value = null
         pendingOvnCredentials = if (remember) username to password else null
         dataSource.respondOvnAuthResponse("$username\n$password")
     }
 
     /** PattNG: the user dismissed the OpenVPN credential prompt; the unanswered connect stops. */
     fun cancelOvnAuth() {
-        _ovnAuthRequest.value = null
+        OvnAuthPrompt.request.value = null
         pendingOvnCredentials = null
         dataSource.cancelOvnAuth()
     }
@@ -627,7 +645,14 @@ class MainViewModel(
     fun refreshOvnServers() {
         viewModelScope.launch(ioDispatcher) {
             try {
-                _ovnServers.value = buildServersCache(getServerGuidList(""), ovnOnly = true)
+                val servers = buildServersCache(getServerGuidList(""), ovnOnly = true)
+                // PattNG: the order the page's last "sort by test results" kept, so the sort survives leaving the page.
+                val savedOrder = MmkvManager.decodeSettingsString(AppConfig.PREF_OVN_SORT_ORDER)
+                    ?.lineSequence()?.map { it.trim() }?.filter { it.isNotEmpty() }?.toList()
+                    .orEmpty()
+                val byGuid = servers.associateBy { it.guid }
+                _ovnServers.value = applyOvnOrder(servers.map { it.guid }, savedOrder)
+                    .mapNotNull { guid -> byGuid[guid] }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -1256,6 +1281,11 @@ class MainViewModel(
                     { it.testDelayMillis },
                 )
             )
+        }
+        // PattNG: the sorted order is kept, so leaving the page and coming back does not put the list back as stored.
+        val order = _ovnServers.value.joinToString("\n") { it.guid }
+        viewModelScope.launch(ioDispatcher) {
+            MmkvManager.encodeSettings(AppConfig.PREF_OVN_SORT_ORDER, order)
         }
     }
 

@@ -59,6 +59,7 @@ object AppConfig {
     const val PREF_OVN_CONNECT_TIMEOUT = "pref_ovn_connect_timeout"
     const val PREF_OVN_TLS13 = "pref_ovn_tls13"
     const val PREF_OVN_SEAMLESS = "pref_ovn_seamless"
+    const val PREF_OVN_SORT_ORDER = "pref_ovn_sort_order"
     const val PREF_IPV6_ENABLED = "pref_ipv6_enabled"
     const val PREF_PREFER_IPV6 = "pref_prefer_ipv6"
     const val PREF_PROXY_SHARING = "pref_proxy_sharing_enabled"
