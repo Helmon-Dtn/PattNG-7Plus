@@ -6,6 +6,14 @@
 -keep class libv2ray.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
 
+# --- HEV tun JNI (libhev-socks5-tunnel): hev-jni.c's JNI_OnLoad registers TProxyStartService,
+# TProxyStopService, TProxyIsRunning and TProxyGetStats by name. TProxyGetStats has no Kotlin
+# caller, so without this rule R8 removes it and RegisterNatives fails when the library is
+# loaded (UnsatisfiedLinkError: JNI_ERR returned from JNI_OnLoad on Android 10+).
+-keep class com.v2ray.ang.service.TProxyService {
+    native <methods>;
+}
+
 # --- gomobile bind uses reflection over Object methods in proxies
 -keepclassmembers class * extends go.Seq.Proxy { *; }
 

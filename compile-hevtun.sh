@@ -18,6 +18,11 @@ trap 'echo -e "Aborted, error $? in command: $BASH_COMMAND"; trap ERR; clear_tmp
 
 ABIS="armeabi-v7a arm64-v8a x86 x86_64"
 
+# PattNG-7Plus: minSdk is 24, so build HEV for android-24 like 2dust/v2rayNG does.
+# android-29 builds emit native-TLS dynamic relocations (R_ARM_TLS_DTPMOD32 and
+# R_X86_64_DTPMOD64) that pre-Android-10 linkers reject with "unknown reloc type 17/16"
+# when TProxyService loads libhev-socks5-tunnel.so.
+
 mkdir -p "$TMPDIR/jni"
 pushd "$TMPDIR"
 
@@ -31,7 +36,7 @@ echo 'include $(call all-subdir-makefiles)' > jni/Android.mk
     NDK_PROJECT_PATH=. \
     APP_BUILD_SCRIPT=jni/Android.mk \
     "APP_ABI=$ABIS" \
-    APP_PLATFORM=android-29 \
+    APP_PLATFORM=android-24 \
     NDK_LIBS_OUT="$TMPDIR/libs" \
     NDK_OUT="$TMPDIR/obj" \
     "APP_CFLAGS=-O3 -DPKGNAME=com/v2ray/ang/service" \
@@ -84,7 +89,7 @@ EXECMK
     NDK_PROJECT_PATH=. \
     APP_BUILD_SCRIPT=jni/exec.mk \
     "APP_ABI=$ABIS" \
-    APP_PLATFORM=android-29 \
+    APP_PLATFORM=android-24 \
     NDK_LIBS_OUT="$TMPDIR/libs-exec" \
     NDK_OUT="$TMPDIR/obj-exec" \
     "APP_CFLAGS=-O3" \

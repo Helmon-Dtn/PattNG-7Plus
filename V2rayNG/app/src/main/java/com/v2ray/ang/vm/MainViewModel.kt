@@ -846,7 +846,11 @@ class MainViewModel(
                             type = com.v2ray.ang.enums.EConfigType.OPENVPN,
                             raw = config.configText,
                         ) { profile ->
-                            profile.subscriptionId = uiState.value.selectedGroupId
+                            // PattNG: an imported OpenVPN profile is stored in the ungrouped/default storage, not in
+                            // whichever subscription tab happened to be selected. A subscription update replaces its
+                            // group's profile list, which would remove an OpenVPN profile stored there. The OpenVPN
+                            // page reads every group, so this does not change where the profile is shown.
+                            profile.subscriptionId = ""
                             com.v2ray.ang.fmt.OvnFmt.endpoint(config.configText)?.let { (host, port) ->
                                 profile.server = host
                                 profile.serverPort = port

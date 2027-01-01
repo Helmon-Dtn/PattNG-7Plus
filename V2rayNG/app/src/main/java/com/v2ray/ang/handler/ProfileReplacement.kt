@@ -1,6 +1,7 @@
 package com.v2ray.ang.handler
 
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isGroupType
 
 internal object ProfileReplacement {
@@ -73,9 +74,11 @@ internal object ProfileReplacement {
     /**
      * Finds the replaced group profiles that stay in the replaced group index.
      *
-     * Groups are kept so that groups created by hand survive a subscription update. A group
-     * that the batch imports again (same type and remarks) is dropped: share links such as
-     * v2rayn:// create it with a new GUID on every update, so keeping it would add a copy.
+     * Groups and OpenVPN profiles are kept so that groups created by hand and manually imported
+     * OpenVPN configurations survive a subscription update. A group that the batch imports again
+     * (same type and remarks) is dropped: share links such as v2rayn:// create it with a new GUID
+     * on every update, so keeping it would add a copy. A subscription never carries OpenVPN
+     * profiles, so keeping them adds no copy.
      */
     fun findKeptGroups(
         replacedProfiles: Map<String, ProfileItem?>,
@@ -87,8 +90,9 @@ internal object ProfileReplacement {
 
         return replacedProfiles.filter { (_, profile) ->
             profile != null &&
-                    profile.configType.isGroupType() &&
-                    (profile.configType to profile.remarks) !in importedGroups
+                    (profile.configType == EConfigType.OPENVPN ||
+                            (profile.configType.isGroupType() &&
+                                    (profile.configType to profile.remarks) !in importedGroups))
         }.keys.toList()
     }
 

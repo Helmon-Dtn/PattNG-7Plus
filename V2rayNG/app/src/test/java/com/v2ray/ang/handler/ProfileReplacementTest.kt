@@ -154,6 +154,7 @@ class ProfileReplacementTest {
             "earlier-copy" to group(EConfigType.POLICYGROUP, "Auto"),
             "hand-made" to group(EConfigType.POLICYGROUP, "Mine"),
             "hand-made-chain" to group(EConfigType.PROXYCHAIN, "Auto"),
+            "openvpn" to group(EConfigType.OPENVPN, "My VPN"),
             "node" to profile(remarks = "node"),
             "unreadable" to null,
         )
@@ -163,7 +164,7 @@ class ProfileReplacementTest {
             profiles = listOf(profile(remarks = "node"), group(EConfigType.POLICYGROUP, "Auto")),
         )
 
-        assertEquals(listOf("hand-made", "hand-made-chain"), result)
+        assertEquals(listOf("hand-made", "hand-made-chain", "openvpn"), result)
     }
 
     private fun group(type: EConfigType, remarks: String) = ProfileItem.create(type).apply {
