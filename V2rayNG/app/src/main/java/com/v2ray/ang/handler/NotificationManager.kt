@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -81,6 +82,10 @@ object NotificationManager {
     fun startSpeedNotification() {
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
         if (speedNotificationJob != null || (CoreServiceManager.isRunning() == false && ovnService == null)) return
+        // PattNG: the speed banner is only visible with the screen on. A tunnel started or restarted while the
+        // screen is off must not start the 3s poll; the screen-on broadcast starts it when the user comes back.
+        val interactive = (getService()?.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive ?: true
+        if (!interactive) return
 
         var lastZeroSpeed = false
 

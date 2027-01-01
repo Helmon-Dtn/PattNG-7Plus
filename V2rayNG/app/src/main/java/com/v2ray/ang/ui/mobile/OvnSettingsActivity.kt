@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -155,20 +152,20 @@ class OvnSettingsActivity : BaseComponentActivity() {
                 PreferenceGroupHeader(stringResource(R.string.ovn_vpn_settings))
                 SettingsListItem(
                     title = stringResource(R.string.ovn_settings_protocol),
+                    summary = stringResource(R.string.ovn_settings_protocol_summary),
                     entries = protocolEntries,
                     values = protocolValues,
                     selectedValue = ovnProtocol,
                     onSelected = { ovnProtocol = it }
                 )
-                SettingCaption(stringResource(R.string.ovn_settings_protocol_summary))
                 SettingsListItem(
                     title = stringResource(R.string.ovn_settings_timeout),
+                    summary = stringResource(R.string.ovn_settings_timeout_summary),
                     entries = timeoutEntries,
                     values = timeoutValues,
                     selectedValue = ovnTimeout,
                     onSelected = { ovnTimeout = it }
                 )
-                SettingCaption(stringResource(R.string.ovn_settings_timeout_summary))
                 SettingsSwitchItem(
                     title = stringResource(R.string.ovn_settings_tls13),
                     summary = stringResource(R.string.ovn_settings_tls13_summary),
@@ -241,16 +238,4 @@ class OvnSettingsActivity : BaseComponentActivity() {
             }
         }
     }
-}
-
-/** The small explanation line under an OpenVPN setting, exactly where the settled design puts it. */
-@Composable
-private fun SettingCaption(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp, top = 2.dp)
-    )
 }

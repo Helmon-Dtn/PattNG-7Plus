@@ -81,7 +81,8 @@ private fun SettingsItemRow(
     enabled: Boolean,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    trailing: @Composable (() -> Unit)? = null
+    trailing: @Composable (() -> Unit)? = null,
+    value: String? = null,
 ) {
     val titleColor = if (enabled) MaterialTheme.colorScheme.onSurface
     else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -114,6 +115,14 @@ private fun SettingsItemRow(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = descriptionColor
+                )
+            }
+            if (!value.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(if (description.isNullOrEmpty()) 4.dp else 6.dp))
+                Text(
+                    text = value,
                     style = MaterialTheme.typography.bodySmall,
                     color = descriptionColor
                 )
@@ -181,22 +190,24 @@ fun SettingsListItem(
     selectedValue: String,
     onSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    summary: String? = null,
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val options = entries.zip(values)
     val selectedOption = options.find { it.second == selectedValue } ?: options.firstOrNull()
-    val summary = selectedOption?.first.orEmpty()
+    val selectedText = selectedOption?.first.orEmpty()
 
     SettingsItemRow(
         icon = icon,
         title = title,
-        description = summary.ifEmpty { null },
+        description = summary,
         enabled = enabled,
         onClick = if (enabled) {
             { showDialog = true }
         } else null,
-        modifier = modifier
+        modifier = modifier,
+        value = selectedText.ifEmpty { null },
     )
 
     if (showDialog) {
