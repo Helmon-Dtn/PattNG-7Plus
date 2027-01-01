@@ -27,3 +27,13 @@
 ## اعتبار
 
 بر پایه [PattNG](https://github.com/patterniha/PattNG) اثر @patterniha — که خود فورکی از [v2rayNG](https://github.com/2dust/v2rayNG) است.
+
+## لایسنس OpenVPN
+
+این اپلیکیشن یک کلاینت OpenVPN 2.7 (فایل اجرایی `openvpn` و کتابخانه‌ی `libopenvpn.so`) را همراه دارد که بدون تغییر از نسخه‌ی ics-openvpn v0.7.69 برداشته شده و تحت مجوز **GNU GPL v2** منتشر می‌شود:
+
+- سورس OpenVPN: <https://github.com/OpenVPN/openvpn>
+- سورس و بیلد ics-openvpn: <https://github.com/schwabe/ics-openvpn> (تگ v0.7.69)
+- متن مجوز GPLv2: <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>
+
+اعلان کامل لایسنس همراه بسته است: `V2rayNG/app/src/main/assets/ovpnlibs/LICENSE.txt` (در APK در مسیر `assets/ovpnlibs/LICENSE.txt`).
